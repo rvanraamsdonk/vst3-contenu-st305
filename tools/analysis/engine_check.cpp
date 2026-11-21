@@ -26,7 +26,7 @@ int main()
     { Sequencer seq; loadFactoryRhythms (seq.memory); seq.rhythm = 2; seq.variation = varAB; seq.start();
       Voices voices; voices.prepare (48000); Mix mix; mix.panel.slider = {10,10,10,10,10,10}; mix.panel.volume = 10; mix.panel.tone = 20; mix.prepare (48000);
       std::array<double,numOutputs> a{}, sep{}; double peak=0, sepPeak=0, sq=0; const double step = 48000*stepSeconds(112.5); long n=0;
-      for (int k=0;k<64;++k){ const uint8_t b=seq.clock(); mix.setAccent((b>>accentTrack)&1); for(int v=0;v<numVoices;++v) if((b>>v)&1) voices.trigger((Voice)v);
+      for (int k=0;k<64;++k){ const uint8_t b=seq.clock(); const double lv=(b>>accentTrack)&1?1.0:mix.plainLevel(); for(int v=0;v<numVoices;++v) if((b>>v)&1) voices.trigger((Voice)v,lv);
         for(int i=0;i<(int)step;++i){ voices.tick(a); double m=mix.tick(a,sep); peak=std::max(peak,std::abs(m)); sq+=m*m; ++n; for(double x:sep) sepPeak=std::max(sepPeak,std::abs(x)*0.5);} }
       std::printf ("rhythm 3 AB, all sliders 10, volume 10, tone 20: mix peak %.2f (%.1f dBFS), rms %.1f dBFS, separate-out peak %.2f\n", peak, 20*std::log10(peak), 10*std::log10(sq/(double)n), sepPeak); }
     // CPU: seconds of audio rendered per second, all voices retriggered every step

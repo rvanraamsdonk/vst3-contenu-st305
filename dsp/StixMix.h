@@ -1,4 +1,4 @@
-// StixMaster SM305 level sliders, accent, mix, tone and volume (docs/technical.md section 5).
+// StixMaster SM305 level sliders, accent, mix, tone, volume and output stage (docs/technical.md section 5).
 #pragma once
 
 #include "StixVoices.h"
@@ -20,33 +20,55 @@ public:
     PanelLevels panel;
     double accentDepthDb = 6.0;                    // level difference between a plain and an accented step with ACC at 10
     double toneSoftHz = 1500.0, toneHardHz = 16000.0;
+    double outputGain = 0.3;                       // into the output stage; sets the headroom
 
-    void prepare (double sampleRate) { sr = sampleRate; lp = 0.0; gain = target = plainGain(); }
+    void prepare (double sampleRate)
+    {
+        sr = sampleRate; lp = 0.0;
+        smoothK = 1.0 - std::exp (-1.0 / (0.02 * sr));          // controls move over about 20 ms
+        level = panel.slider; volume = panel.volume; tone = panel.tone;
+        updateTone();
+    }
 
-    // Called by the sequencer at each step.
-    void setAccent (bool accented) { target = accented ? 1.0 : plainGain(); }
+    // The trigger height of a plain (not accented) step. The ACC slider sets how far below an accented step it sits.
+    double plainLevel() const { return std::pow (10.0, -accentDepthDb * (panel.accent * 0.1) / 20.0); }
 
     // in: the six voice signals. Returns the mix output; sep receives the separate outputs (before the sliders).
     double tick (const std::array<double, numOutputs>& in, std::array<double, numOutputs>& sep)
     {
-        gain += (target - gain) * 0.02;            // the accent FET does not switch instantly
         double sum = 0.0;
         for (int i = 0; i < numOutputs; ++i)
         {
-            const double v = in[(size_t) i] * gain;
-            sep[(size_t) i] = v;
-            if (! panel.separate[(size_t) i]) sum += v * panel.slider[(size_t) i] * 0.1;
+            const size_t k = (size_t) i;
+            level[k] += (panel.slider[k] - level[k]) * smoothK;
+            sep[k] = in[k];
+            if (! panel.separate[k]) sum += in[k] * level[k] * 0.1;
         }
-        const double t = (panel.tone - 1.0) / 19.0;
-        const double fc = toneSoftHz * std::pow (toneHardHz / toneSoftHz, t);
-        const double k = std::exp (-2.0 * pi * fc / sr);
-        lp = k * lp + (1.0 - k) * sum;
-        const double vol = panel.volume * 0.1;
-        return lp * vol * vol * 0.5;
+        volume += (panel.volume - volume) * smoothK;
+        if (std::abs (panel.tone - tone) > 1.0e-4) { tone += (panel.tone - tone) * smoothK; updateTone(); }
+        lp = toneK * lp + (1.0 - toneK) * sum;
+        const double vol = volume * 0.1;
+        return saturate (lp * vol * vol * outputGain);
+    }
+
+    // The output op-amp runs from 6 V: it rounds off gently towards its rails instead of clipping hard.
+    static double saturate (double x)
+    {
+        const double a = std::abs (x);
+        if (a < 0.6) return x;
+        const double over = (a - 0.6) / 0.4;                 // above 0.6: a smooth knee that reaches 1.0 only at infinity
+        return std::copysign (0.6 + 0.4 * over / std::sqrt (1.0 + over * over), x);
     }
 
 private:
-    double plainGain() const { return std::pow (10.0, -accentDepthDb * (panel.accent * 0.1) / 20.0); }
-    double sr = 44100.0, lp = 0.0, gain = 1.0, target = 1.0;
+    void updateTone()
+    {
+        const double t = (tone - 1.0) / 19.0;
+        const double fc = toneSoftHz * std::pow (toneHardHz / toneSoftHz, t);
+        toneK = std::exp (-2.0 * pi * fc / sr);
+    }
+
+    double sr = 44100.0, lp = 0.0, smoothK = 1.0, toneK = 0.0, volume = 8.0, tone = 10.0;
+    std::array<double, numOutputs> level {};
 };
 }

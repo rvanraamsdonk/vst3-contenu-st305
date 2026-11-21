@@ -75,6 +75,7 @@ int main()
     const double sr = 48000.0;
 
     auto bd = hit (BD, outBD, 0.5);
+    within ("BD peak below the output stage knee", *std::max_element (bd.begin(), bd.end()), 0.2, 1.2);
     within ("BD pitch Hz", pitch (bd, sr, 0.02, 0.08), 82.0, 88.0);
     within ("BD decay to -20 dB ms", decayMs (bd, sr, 20), 66.0, 94.0);
 
@@ -91,7 +92,17 @@ int main()
     { double best = 0, bestF = 0; for (double f = 150.0; f <= 400.0; f += 1.0) { double re = 0, im = 0; for (size_t i = 0; i < (size_t) (sr * 0.04); ++i) { re += sd[i] * std::cos (2 * pi * f * (double) i / sr); im += sd[i] * std::sin (2 * pi * f * (double) i / sr); } const double p = re * re + im * im; if (p > best) { best = p; bestF = f; } }
       within ("SD body pitch Hz", bestF, 242.0, 252.0); }
     within ("SD decay to -20 dB ms", decayMs (sd, sr, 20), 20.0, 40.0);
-    within ("SD share of power above 1 kHz", bandShare (sd, sr, 1000.0, 20000.0), 0.30, 0.60);
+    // Accented snare: the recordings put 0.137 of its energy above 1 kHz (calibrate sets), which this measure reads as about 0.19.
+    within ("SD share above 1 kHz, accented", bandShare (sd, sr, 1000.0, 20000.0), 0.12, 0.28);
+    {   // A plain step is much darker: the noise gate follows the trigger height steeply (recordings: 0.017 soft, 0.137 hard).
+        Voices voices; voices.prepare (sr); Mix mix; mix.prepare (sr);
+        std::array<double, numOutputs> out {};
+        for (int i = 0; i < 2000; ++i) voices.tick (out);
+        voices.trigger (SD, mix.plainLevel());
+        std::vector<double> plain ((size_t) (0.5 * sr));
+        for (auto& x : plain) { voices.tick (out); x = out[outSD]; }
+        within ("SD brightness, plain against accented", bandShare (plain, sr, 1000.0, 20000.0) / bandShare (sd, sr, 1000.0, 20000.0), 0.0, 0.33);
+    }
 
     auto ch = hit (CH, outHH, 0.5);
     within ("CH decay to -20 dB ms", decayMs (ch, sr, 20), 39.0, 67.0);
@@ -103,23 +114,27 @@ int main()
     auto cy = hit (CY, outCY, 2.0);
     within ("CY decay to -20 dB ms", decayMs (cy, sr, 20), 462.0, 626.0);
     within ("CY share of power 6 to 14 kHz", bandShare (cy, sr, 6000.0, 14000.0), 0.6, 1.0);
+    // Balance: the hi-hat sits far below the bass drum (recordings, step levels in their own bands: about 37 dB; set 1 peaks: 18 to 25 dB).
+    within ("CH peak against BD peak, dB", 20.0 * std::log10 (*std::max_element (ch.begin(), ch.end()) / *std::max_element (bd.begin(), bd.end())), -26.0, -14.0);
 
     // Mix: a separate-output plug removes the voice from the mix; accent raises the level; tone soft is darker than hard.
     {
         auto level = [sr] (bool separate, bool accent, double tone, Voice v, Output o)
         {
-            Voices voices; voices.prepare (sr); Mix mix; mix.panel.tone = tone; mix.panel.separate[(size_t) o] = separate; mix.prepare (sr); mix.setAccent (accent);
+            Voices voices; voices.prepare (sr); Mix mix; mix.panel.tone = tone; mix.panel.separate[(size_t) o] = separate; mix.prepare (sr);
             std::array<double, numOutputs> a {}, sep {}; double e = 0;
             for (int i = 0; i < 4800; ++i) { voices.tick (a); mix.tick (a, sep); }
-            voices.trigger (v);
+            voices.trigger (v, accent ? 1.0 : mix.plainLevel());
             for (int i = 0; i < 9600; ++i) { voices.tick (a); const double m = mix.tick (a, sep); e += m * m; }
             return std::sqrt (e / 9600.0);
         };
         within ("mix: BD with plug in its jack (rms)", level (true, true, 10, BD, outBD), 0.0, 1e-9);
-        const double plain = level (false, false, 10, BD, outBD), acc = level (false, true, 10, BD, outBD);
+        const double plain = level (false, false, 10, BD, outBD), acc = level (false, true, 10, BD, outBD);   // through the linear part of the output stage
         within ("mix: accent gain dB at ACC 10", 20.0 * std::log10 (acc / plain), 5.0, 7.0);
         const double soft = level (false, true, 1, CH, outHH), hard = level (false, true, 20, CH, outHH);
         within ("mix: hi-hat loss at tone soft, dB", 20.0 * std::log10 (hard / soft), 6.0, 40.0);
+        within ("mix: output stage never reaches 1.0", Mix::saturate (50.0), 0.9, 0.9999999);
+        within ("mix: output stage is linear below 0.6", Mix::saturate (0.5), 0.5, 0.5);
     }
 
     // ---- sequencer ----
@@ -138,15 +153,15 @@ int main()
         // Fill-in on 4: bars A A A B, repeating. Bar B of rhythm 1 has the cymbal on step 5, bar A has none.
         seq.variation = varFillIn; seq.fillInBars = 4; seq.start();
         std::string bars;
-        for (int bar = 0; bar < 8; ++bar) { bool cy = false; for (int i = 0; i < 16; ++i) cy |= (seq.clock() >> CY) & 1; bars += cy ? 'B' : 'A'; }
+        for (int bar = 0; bar < 8; ++bar) { bool cymbal = false; for (int i = 0; i < 16; ++i) cymbal |= (seq.clock() >> CY) & 1; bars += cymbal ? 'B' : 'A'; }
         same ("seq: fill-in 4 gives AAABAAAB", bars == "AAABAAAB");
         seq.fillInBars = 8; seq.start(); bars.clear();
-        for (int bar = 0; bar < 16; ++bar) { bool cy = false; for (int i = 0; i < 16; ++i) cy |= (seq.clock() >> CY) & 1; bars += cy ? 'B' : 'A'; }
+        for (int bar = 0; bar < 16; ++bar) { bool cymbal = false; for (int i = 0; i < 16; ++i) cymbal |= (seq.clock() >> CY) & 1; bars += cymbal ? 'B' : 'A'; }
         same ("seq: fill-in 8 gives 7 x A then B", bars == "AAAAAAABAAAAAAAB");
 
         // AB alternates; rhythm 3 has the cymbal only in bar A.
         seq.rhythm = 2; seq.variation = varAB; seq.start(); bars.clear();
-        for (int bar = 0; bar < 4; ++bar) { bool cy = false; for (int i = 0; i < 16; ++i) cy |= (seq.clock() >> CY) & 1; bars += cy ? 'A' : 'B'; }
+        for (int bar = 0; bar < 4; ++bar) { bool cymbal = false; for (int i = 0; i < 16; ++i) cymbal |= (seq.clock() >> CY) & 1; bars += cymbal ? 'A' : 'B'; }
         same ("seq: AB alternates", bars == "ABAB");
 
         // Position 7 has 12 steps: the down beat returns after 12 clocks.

@@ -3,6 +3,7 @@
 // noise through a gate for the snare, six square-wave oscillators through tuned collector loads for hi-hat and cymbal.
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -20,32 +21,42 @@ struct DrumCell
 {
     double freq = 100.0, ringSeconds = 0.03, sweep = 0.0, sweepSeconds = 0.008;   // ringSeconds: time constant of the decay
 
-    void prepare (double sampleRate) { sr = sampleRate; x = y = bend = 0.0; }
+    void prepare (double sampleRate) { sr = sampleRate; x = y = bend = 0.0; update(); }
+    // Call after changing freq, ringSeconds or sweepSeconds.
+    void update()
+    {
+        r = std::exp (-1.0 / (ringSeconds * sr)); bendDecay = std::exp (-1.0 / (sweepSeconds * sr));
+        const double w = 2.0 * pi * freq / sr; c0 = std::cos (w) * r; s0 = std::sin (w) * r;
+    }
     void trigger (double level) { y += level; bend = 1.0; }
 
     double tick()
     {
-        const double w = 2.0 * pi * freq * (1.0 + sweep * bend) / sr;
-        const double r = std::exp (-1.0 / (ringSeconds * sr));
-        const double c = std::cos (w) * r, s = std::sin (w) * r;
+        double c = c0, s = s0;
+        if (bend > 1.0e-4 && sweep != 0.0)          // only while the pitch is still settling
+        {
+            const double w = 2.0 * pi * freq * (1.0 + sweep * bend) / sr;
+            c = std::cos (w) * r; s = std::sin (w) * r;
+        }
         const double nx = c * x + s * y, ny = c * y - s * x;
         x = nx; y = ny;
-        bend *= std::exp (-1.0 / (sweepSeconds * sr));
+        bend *= bendDecay;
         return x;
     }
 
-    double sr = 44100.0, x = 0.0, y = 0.0, bend = 0.0;
+    double sr = 44100.0, x = 0.0, y = 0.0, bend = 0.0, r = 0.0, bendDecay = 0.0, c0 = 1.0, s0 = 0.0;
 };
 
 // Envelope on a capacitor: charged at once by the trigger, discharged through a resistor.
 struct Envelope
 {
     double seconds = 0.02;
-    void prepare (double sampleRate) { sr = sampleRate; v = 0.0; }
-    void trigger (double level) { v = level; }
+    void prepare (double sampleRate) { sr = sampleRate; v = 0.0; update(); }
+    void update() { k = std::exp (-1.0 / (seconds * sr)); }
+    void trigger (double level) { v = std::max (v, level); }
     void choke() { v = 0.0; }
-    double tick() { const double out = v; v *= std::exp (-1.0 / (seconds * sr)); return out; }
-    double sr = 44100.0, v = 0.0;
+    double tick() { const double out = v; v *= k; return out; }
+    double sr = 44100.0, v = 0.0, k = 0.0;
 };
 
 // Tuned collector load (coil and capacitor): a band-pass.
@@ -112,10 +123,11 @@ struct VoiceSettings
     double ltHz = 138.0, ltRing = 0.041, ltSweep = 0.10;
     double htHz = 180.0, htRing = 0.026, htSweep = 0.14;
     double sdHz = 247.0, sdRing = 0.012, sdSweep = 0.06;
-    double sdNoiseSeconds = 0.017, sdNoiseLevel = 1.6, sdNoiseHighPassHz = 700.0, sdNoiseLowPassHz = 3500.0;
-    double hatHz = 8400.0, hatQ = 1.6, hatHighPassHz = 6000.0, chSeconds = 0.0226, ohSeconds = 0.135;
+    double sdNoiseSeconds = 0.017, sdNoiseLevel = 0.95, sdNoiseCurve = 2.5, sdNoiseHighPassHz = 700.0, sdNoiseLowPassHz = 3500.0;
+    double hatHz = 8800.0, hatQ = 1.6, hatHighPassHz = 7600.0, chSeconds = 0.0226, ohSeconds = 0.135;
     double cyHz = 9600.0, cyQ = 1.8, cyHighPassHz = 8500.0, cySeconds = 0.236;
     double metalSpread = 1.0;
+    double sdLevel = 0.7, metalLevel = 0.18;   // voice balance against the bass drum, from the recordings (technical.md, calibration)
     bool closedChokesOpen = false;   // not established from the sources; off = two independent stages as on the board
 };
 
@@ -145,6 +157,8 @@ public:
         ht.freq = s.htHz; ht.ringSeconds = s.htRing; ht.sweep = s.htSweep;
         sd.freq = s.sdHz; sd.ringSeconds = s.sdRing; sd.sweep = s.sdSweep;
         sdNoise.seconds = s.sdNoiseSeconds; ch.seconds = s.chSeconds; oh.seconds = s.ohSeconds; cy.seconds = s.cySeconds;
+        for (auto* d : { &bd, &lt, &ht, &sd }) d->update();
+        for (auto* e : { &sdNoise, &ch, &oh, &cy }) e->update();
         metal.spread = s.metalSpread;
         chTank.set (sr, s.hatHz, s.hatQ); ohTank.set (sr, s.hatHz, s.hatQ); cyTank.set (sr, s.cyHz, s.cyQ);
         noiseHpCoeff = std::exp (-2.0 * pi * s.sdNoiseHighPassHz / sr);
@@ -153,17 +167,18 @@ public:
         cyHpCoeff = std::exp (-2.0 * pi * s.cyHighPassHz / sr);
     }
 
-    void trigger (Voice v)
+    // level: the height of the trigger pulse. 1 on an accented step; lower on a plain one (the accent stage sets it).
+    void trigger (Voice v, double level = 1.0)
     {
         switch (v)
         {
-            case BD: bd.trigger (1.0); break;
-            case LT: lt.trigger (1.0); break;
-            case HT: ht.trigger (1.0); break;
-            case SD: sd.trigger (0.8); sdNoise.trigger (1.0); break;
-            case CH: ch.trigger (1.0); if (settings.closedChokesOpen) oh.choke(); break;
-            case OH: oh.trigger (1.0); break;
-            case CY: cy.trigger (1.0); break;
+            case BD: bd.trigger (level); break;
+            case LT: lt.trigger (level); break;
+            case HT: ht.trigger (level); break;
+            case SD: sd.trigger (0.8 * level); sdNoise.trigger (std::pow (level, settings.sdNoiseCurve)); break;
+            case CH: ch.trigger (level); if (settings.closedChokesOpen) oh.choke(); break;
+            case OH: oh.trigger (level); break;
+            case CY: cy.trigger (level); break;
             default: break;
         }
     }
@@ -183,9 +198,9 @@ public:
         out[outBD] = bd.tick();
         out[outLT] = lt.tick();
         out[outHT] = ht.tick();
-        out[outSD] = sd.tick() + settings.sdNoiseLevel * 0.5 * hissy * sdNoise.tick();
-        out[outHH] = chTank.tick (mh * ch.tick()) + ohTank.tick (mh * oh.tick());
-        out[outCY] = cyTank.tick (mc * cy.tick());
+        out[outSD] = settings.sdLevel * (sd.tick() + settings.sdNoiseLevel * 0.5 * hissy * sdNoise.tick());
+        out[outHH] = settings.metalLevel * (chTank.tick (mh * ch.tick()) + ohTank.tick (mh * oh.tick()));
+        out[outCY] = settings.metalLevel * cyTank.tick (mc * cy.tick());
     }
 
 private:

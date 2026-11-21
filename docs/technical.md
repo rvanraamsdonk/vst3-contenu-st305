@@ -17,7 +17,7 @@ to it). The tools that measured them are in `tools/analysis`.
 | French manual, 10 pages, cleaner scan (`manuals/st-305-manual-fr.pdf`) | same, plus readable factory rhythms (page 7) and more detail on accent and outputs |
 | 12 board photos (`photos/board/`) | component side overview (board-170952), solder side overview (board-171030), close-ups, spares list |
 | 8 product photos (`photos/unit/`) | panel layout, colours, rear jacks; `panel-straight-on.jpg` is the layout reference |
-| Sample set 1, 20 recordings (`audio/hits-set1/`) | BD, LT, HT, SD, CH, OH, CY at tone soft, medium, hard. 14 unpack; CY x3, HT-soft, LT-hard, LT-soft are damaged |
+| Sample set 1, 20 recordings (`audio/hits-set1/`) | BD, LT, HT, SD, CH, OH, CY struck soft, medium, hard (trigger strength, not the TONE knob: see section 14). 14 unpack; CY x3, HT-soft, LT-hard, LT-soft are damaged |
 | Sample set 2, 7 single hits (`audio/hits-set2/`: `kick1`, `LoTom1`, `HiTom1`, `Snare1`, `CH1`, `OH1`, `Cymbal1`, mono, normalised) | one take per voice from another recording chain or unit, including the cymbal |
 | Two long recordings (`audio/patterns/group-a-variation-a.wav`, `group-a-fill-in-4.wav`, Cubase exports, 24 bit, 66 s and 129 s) | eight rhythms played in context at 112.5 bpm (step 133.3 ms); not the factory rhythms |
 | Boss DR-55 service notes, Feb 21 1980 (`dr-55/boss-dr-55-service-notes-1980.pdf`) | full schematic, parts list, board layout, voice specifications: the reference design |
@@ -205,9 +205,12 @@ unchanged). They are estimates until a capacitor marking can be read.
 
 - Each voice: generator, separate-output jack, level slider, mix (A). A plug in the jack takes the voice out
   of the mix and bypasses the slider.
-- Accent (C): acts on all voices; amount set by the ACC slider; FET as in the DR-55.
-- Mix and tone (B): TA75558P dual op-amp; TONE with a 15 nF film capacitor (marked 153K 50). Treble cut on
-  the mix: the snare has 78% of its energy below 1 kHz at soft and 36% at hard.
+- Accent (C): raises the trigger pulse of every voice on an accented step; amount set by the ACC slider; FET as
+  in the DR-55. A harder trigger also opens the snare noise gate disproportionately (sample set 1: the snare has
+  1.7 % of its energy above 1 kHz when struck soft and 13.7 % when struck hard).
+- Mix and tone (B): TA75558P dual op-amp; TONE with a 15 nF film capacitor (marked 153K 50): a treble cut on the
+  mix. No recording varies the TONE knob, so its range is an estimate (C).
+- Output (B): the op-amp runs from 6 V and rounds off towards its rails instead of clipping.
 
 ## 6. Parts read from the board (A)
 
@@ -269,7 +272,8 @@ Code: `dsp/StixVoices.h`, `dsp/StixMix.h`. Tests: `tests/engine_tests.cpp`. Rend
 | Metal source | six band-limited square oscillators, summed | six frequencies, spread |
 | CH, OH | source through two high-pass sections (coupling capacitors) and a tuned stage at 8.8 kHz, envelope 22.6 ms and 135 ms | hat Hz, Q, seconds |
 | CY | same source, tuned stage at 10.2 kHz, envelope 236 ms | cymbal Hz, Q, seconds |
-| Mix | accent gain on all voices, sliders, separate outputs remove a voice from the mix, tone as one-pole treble cut, volume | `PanelLevels` |
+| Accent | the trigger height: 1 on an accented step, lower on a plain one; the snare noise follows it with a power of 2.5 | `Mix::accentDepthDb`, `sdNoiseCurve` |
+| Mix | sliders and volume smoothed over 20 ms, separate outputs remove a voice from the mix, tone as one-pole treble cut, soft-knee output stage | `PanelLevels`, `outputGain` |
 
 Test results (48 kHz), with the measured range each must fall in:
 
@@ -286,14 +290,12 @@ Test results (48 kHz), with the measured range each must fall in:
 | CH decay to -20 dB | 56 ms | 46 to 58 |
 | OH decay to -20 dB | 310 ms | 310 |
 | CY decay to -20 dB | 540 ms | 544 |
-| Accent at ACC 10 | 6 dB | not yet measured |
+| Accent at ACC 10 | 6 dB | not measurable from the sources (section 14) |
 
 Band balance of the renders against the recordings (share of energy, 4 to 9 kHz / 9 to 18 kHz): CH 74 / 23
 against 60 to 68 / 29 to 39; CY 40 / 59 against 36 / 63. Snare, 200 Hz to 1 kHz: 43 against 44.
 
-Left for calibration (phase 6): the six oscillator frequencies (the model's strongest lines sit lower than the
-recorded 6.9 to 8.3 kHz lines), accent depth, tone curve end points, slider law, relative voice levels,
-whether a closed hi-hat cuts an open one (off for now).
+Calibration since: section 14.
 
 ## 11. Sequencer model (phase 3)
 
@@ -358,5 +360,22 @@ Fonts in `third_party/fonts` (SIL OFL). Check without a host: `ui_snapshot <out.
   even harmonics). The engine now uses these six. Its closed hi-hat shows lines at 6210, 6840, 6990, 7995,
   8085, 8280 and 8550 Hz against the recorded 6225, 6855, 7005, 7995, 8100, 8295 and 8565 Hz. Still unexplained
   in the recording: 6930, 7335 and 7785 Hz.
-- Still to calibrate by ear and measurement against the long recordings: accent depth, tone curve, slider law,
-  relative voice levels, whether a closed hi-hat cuts an open one.
+- 2026-11-21, remediation package 2. Tool: `tools/analysis/calibrate.cpp` (modes tone, sets, hits, choke, model).
+  - Sample set 1 is not a TONE series: the hi-hat keeps 76 to 80 % of its energy above 6 kHz in all three takes,
+    while the snare gets brighter from soft to hard. Soft, medium and hard are trigger strengths. The tone curve
+    therefore has no reference; it stays an estimate (1.5 to 16 kHz).
+  - Snare: noise level lowered and made to follow the trigger with a power of 2.5. Share above 1 kHz: model 0.019
+    plain and 0.131 accented, recordings 0.017 soft and 0.137 hard; set 2 snare 0.112.
+  - Balance: step levels in each voice's own band in the long recordings (sliders BD 9.5, SD 9, HH 8): BD 0.080,
+    SD 0.026, HH 0.0011, so the hi-hat sits about 37 dB below the bass drum in this measure. The model was at 20 dB;
+    hi-hat and cymbal are now 15 dB lower (`metalLevel` 0.18) and the snare 3 dB lower (`sdLevel` 0.7). Model now:
+    BD 0.068, SD 0.034, HH 0.0009.
+  - Hi-hat band: coupling high-pass 7.6 kHz, tuned stage 8.8 kHz. Share above 6 kHz: model 0.77, set 1 0.76 to 0.80,
+    set 2 0.88.
+  - Accent depth: the eight rhythms in the recordings have almost no accented steps (no second cluster of levels in
+    any voice), so the depth cannot be measured. It stays at 6 dB with ACC at 10 (C).
+  - Hi-hat choke: of the hat onsets that fall while an earlier hat still rings, 52 and 78 cut the tail and 217 and
+    424 let it ring on. A closed hi-hat does not cut an open one; the model keeps them independent.
+  - Headroom: output stage linear to 0.6, soft knee above, never reaching 1.0; `outputGain` 0.3. Peaks: -5.5 dBFS at
+    the reference panel settings, -3.0 dBFS with everything at maximum (was +3.9 dBFS).
+  - CPU: coefficients are now computed when settings change; 0.3 % of one core with all voices retriggered every step.

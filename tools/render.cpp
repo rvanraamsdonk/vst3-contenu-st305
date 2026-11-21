@@ -53,8 +53,8 @@ int main (int argc, char** argv)
         if (next < 64 && i >= (size_t) (next * step * sr))
         {
             const uint8_t bits = seq.clock();
-            mix.setAccent ((bits >> accentTrack) & 1);
-            for (int v = 0; v < numVoices; ++v) if ((bits >> v) & 1) voices.trigger ((Voice) v);
+            const double level = (bits >> accentTrack) & 1 ? 1.0 : mix.plainLevel();
+            for (int v = 0; v < numVoices; ++v) if ((bits >> v) & 1) voices.trigger ((Voice) v, level);
             ++next;
         }
         voices.tick (a);

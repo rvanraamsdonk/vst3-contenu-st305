@@ -76,8 +76,8 @@ void StixMasterProcessor::readPanel()
 
 void StixMasterProcessor::fire (uint8_t bits)
 {
-    mix.setAccent ((bits >> accentTrack) & 1);
-    for (int v = 0; v < numVoices; ++v) if ((bits >> v) & 1) voices.trigger ((Voice) v);
+    const double level = (bits >> accentTrack) & 1 ? 1.0 : mix.plainLevel();
+    for (int v = 0; v < numVoices; ++v) if ((bits >> v) & 1) voices.trigger ((Voice) v, level);
 }
 
 // General MIDI drum notes to voices.
@@ -152,7 +152,7 @@ void StixMasterProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
             if (m.isNoteOn())
             {
                 const int voice = voiceForNote (m.getNoteNumber());
-                if (voice >= 0) { mix.setAccent (m.getVelocity() >= accentAt); voices.trigger ((Voice) voice); }
+                if (voice >= 0) voices.trigger ((Voice) voice, m.getVelocity() >= accentAt ? 1.0 : mix.plainLevel());
             }
         }
 
