@@ -329,7 +329,7 @@ Code: `plugin/PluginEditor.h/.cpp`, the Contenu kit in `contenu/` (copied from S
 Fonts in `third_party/fonts` (SIL OFL). Check without a host: `ui_snapshot <out.png> [default|grid|settings|about]`
 (configure with `-DSTIXMASTER_BUILD_SNAPSHOT=ON`). Current pictures: `docs/ref/ui-grid.png`, `docs/ref/ui-settings.png`.
 
-- Window drawn at 1100 x 642 (838 with the step grid) and scaled as a whole; Size 75 to 200 percent in the menu.
+- Window drawn at 1100 x 642 (860 with the step grid) and scaled as a whole. It opens at 80 percent (880 x 514); Size 70 to 200 percent in the menu.
 - The panel is laid out in the coordinates of the straight-on reference photo: every knob, slider, switch, key,
   label box, scale and connecting line sits where it does on the unit, with the same colours (blue-grey matte
   case, off-white print, brown-orange print for WRITE functions). Knobs, slide pots, slide switches, keys, the
@@ -341,7 +341,7 @@ Fonts in `third_party/fonts` (SIL OFL). Check without a host: `ui_snapshot <out.
   LED. Lower: RHYTHM SELECTION, VOLUME, TONE, SOUND, CLEAR, the FILL-IN, VARIATION and MODE slide switches,
   START and STOP keys with NOTE and REST above them. White legends for PLAY, orange for what works in WRITE.
 - Top bar (Contenu): badge, readout (rhythm, variation, step, tempo or HOST SYNC), GRID, settings cog, maker, menu.
-- GRID: the selected rhythm's memory, bars A and B, one row per track; click a step to set or clear it; the
+- GRID (Contenu look: key-style steps, amber when written, amber frame on the playing step, drag to write or clear a run): the selected rhythm's memory, bars A and B, one row per track; click a step to set or clear it; the
   playing step is outlined. It edits the same memory as WRITE mode.
 - Settings: follow host, low and high tom tuning, accent velocity, restore the factory rhythms.
 - START and STOP: in PLAY they start and stop the internal clock (with follow host on, the host's transport

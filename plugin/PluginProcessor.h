@@ -70,7 +70,7 @@ public:
     bool stepAt (int rhythm, int bar, int step, int track) const { return sequencer.memory.get (rhythm, bar, step, track); }
     void setStep (int rhythm, int bar, int step, int track, bool on) { sequencer.memory.set (rhythm, bar, step, track, on); }
     void loadFactory() { stix::loadFactoryRhythms (sequencer.memory); }
-    std::atomic<int> editorWidth { 1100 };
+    std::atomic<int> editorWidth { 880 };      // 80 percent: the size the panel opens at
     std::atomic<bool> showGrid { false };
     std::atomic<int> midiActivity { 0 };      // set on incoming MIDI, counted down by the editor (the MIDI LED)
 

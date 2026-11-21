@@ -23,7 +23,7 @@ public:
     ~StixMasterEditor() override;
     void resized() override;
 
-    static constexpr int baseWidth = 1100, barHeight = 40, panelHeight = 602, gridHeight = 196;
+    static constexpr int baseWidth = 1100, barHeight = 40, panelHeight = 602, gridHeight = 218;
 
 private:
     class Panel;

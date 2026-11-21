@@ -210,7 +210,7 @@ void StixMasterProcessor::setStateInformation (const void* data, int size)
         juce::MemoryBlock mem;
         if (mem.fromBase64Encoding (state.getProperty ("memory").toString()) && mem.getSize() == sizeof (sequencer.memory.step))
             std::memcpy (sequencer.memory.step, mem.getData(), mem.getSize());
-        editorWidth.store (juce::jlimit (600, 2200, (int) state.getProperty ("editorWidth", 1100)));
+        editorWidth.store (juce::jlimit (600, 2200, (int) state.getProperty ("editorWidth", 880)));
         showGrid.store ((bool) state.getProperty ("showGrid", false));
         apvts.replaceState (state);
     }
