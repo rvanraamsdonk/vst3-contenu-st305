@@ -43,6 +43,65 @@ OUT, IN, AC adaptor 6 V. Four 1.5 V cells; they also keep the memory.
 - Factory rhythms: positions 1, 2, 3, 4 and 7. Positions 5, 6 and 8 are empty (the manual says to start
   writing at 5). Grids are in the French manual, page 7.
 
+### 3.1 Factory rhythms (A)
+
+Transcribed from the French manual, page 7, from 2x enlargements. `x` = note, `.` = rest, `|` every four steps
+(three in position 7). Left bar is A, right bar is B.
+
+```
+Position 1   play with A or FILL-IN
+ACC  ....|....|....|....    ....|x...|....|....
+CY   ....|....|....|....    ....|x...|....|....
+OH   ....|....|..x.|....    ....|....|....|....
+CH   x.x.|x.x.|x.x.|x.x.    ....|....|....|....
+SD   ....|x...|....|x...    ....|x...|....|....
+HT   ....|....|....|....    ....|....|xxx.|....
+LT   ....|....|....|....    ....|....|....|xxx.
+BD   x...|..x.|x...|..x.    x...|....|....|..x.
+
+Position 2   play with A or FILL-IN
+ACC  ....|....|....|....    ..x.|....|....|...x
+CY   ....|....|....|....    ....|....|....|...x
+OH   ..x.|..x.|xx.x|.x..    ....|....|....|....
+CH   xx..|xx..|....|....    ....|....|....|....
+SD   ....|x...|....|x...    xxx.|.x..|....|....
+HT   ....|....|....|....    ....|....|x..x|....
+LT   ....|....|....|....    ....|....|....|.x..
+BD   x.x.|.x..|.x..|xx.x    ....|....|...x|...x
+
+Position 3   play with AB
+ACC  x...|x...|.x..|x...    ....|x...|....|xx.x
+CY   x...|....|....|....    ....|....|....|....
+OH   ..x.|..x.|..x.|..x.    ..x.|..x.|..x.|..x.
+CH   xx..|xx..|xx..|xx..    xx..|xx..|xx..|xx..
+SD   ....|x...|.x..|x...    ....|x...|....|xx.x
+HT   ....|x...|....|...x    ....|x...|....|x...
+LT   ....|..x.|....|..x.    ....|..x.|....|..xx
+BD   x..x|x..x|x..x|x..x    x..x|x..x|x..x|x..x
+
+Position 4   play with AB
+ACC  ....|x...|....|x...    ..x.|.x..|x...|..x.
+CY   ....|....|....|....    ....|....|....|....
+OH   ....|....|....|....    ....|....|....|....
+CH   x.x.|x.x.|x.x.|x.x.    x.x.|x.x.|x.x.|x.x.
+SD   ....|x...|....|x.xx    ....|....|....|..xx
+HT   ....|....|....|....    ....|....|....|xx..
+LT   ....|....|....|....    ....|....|....|....
+BD   x..x|.x.x|x..x|.x.x    ..x.|.x..|x...|..x.
+
+Position 7   12 step, play with AB
+ACC  ...|...|...|...    ...|...|...|...
+CY   ...|...|...|...    ...|...|...|...
+OH   xx.|...|xx.|...    xx.|...|xx.|...
+CH   ...|x.x|...|x.x    ...|x.x|...|x.x
+SD   ...|...|...|...    ...|...|.x.|x.x
+HT   ...|x..|...|...    ...|x..|...|...
+LT   ...|...|...|x.x    ...|...|...|x.x
+BD   x..|x..|x..|.x.    x..|x..|x..|.x.
+```
+
+To check against the staff notation printed beside each grid before the patterns go into code.
+
 Hardware (B): the DR-55 scheme doubled. DR-55: one TC5501P (256 x 4 bit) holds four tracks; a 4520 dual
 counter gives the step address, the rhythm switch and variation switch give the upper address lines, a 4011
 makes the tempo clock and the start/stop flip-flop, diode gates reset the counter after 12 or 16 steps. The
@@ -133,7 +192,7 @@ were analysed for pitch (zero crossings), decay (2 ms RMS envelope) and spectrum
 1. Trace each jack column on both board sides to confirm the cell topology part by part.
 2. Trace the logic area: which memory holds which tracks, what the second TC4584BP does.
 3. Read more resistor and capacitor values from the close-ups.
-4. Transcribe and double-check the five factory rhythms from the French manual.
+4. Check the transcribed factory rhythms (section 3.1) against the staff notation beside each grid.
 5. Cymbal: needs its recordings (damaged in the archive).
 6. Sheets 2 and 3 of the schematic.
 7. Open the schematic in KiCad to verify it loads and passes the electrical rules check (KiCad is not on the build PC).
