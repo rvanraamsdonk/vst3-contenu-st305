@@ -1,62 +1,216 @@
-// StixMaster SM305: build shell. It loads in a host and is silent; it exists to prove the local build and
-// install path. The instrument itself follows once the analysis in docs/technical.md is approved.
-#include <juce_audio_utils/juce_audio_utils.h>
+#include "PluginProcessor.h"
 
-class StixMasterProcessor : public juce::AudioProcessor
+using namespace stix;
+using APVTS = juce::AudioProcessorValueTreeState;
+
+static const char* const levelIds[numOutputs] = { ids::levelBD, ids::levelLT, ids::levelHT, ids::levelSD, ids::levelHH, ids::levelCY };
+static const char* const outputNames[numOutputs] = { "BD", "LT", "HT", "SD", "HH", "CY" };
+
+juce::AudioProcessor::BusesProperties StixMasterProcessor::buses()
 {
-public:
-    StixMasterProcessor()
-        : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)) {}
+    auto b = BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true);
+    for (auto* n : outputNames) b = b.withOutput (n, juce::AudioChannelSet::mono(), false);   // the six separate outputs
+    return b;
+}
 
-    void prepareToPlay (double, int) override {}
-    void releaseResources() override {}
-    bool isBusesLayoutSupported (const BusesLayout& layouts) const override
-    {
-        return layouts.getMainOutputChannelSet() == juce::AudioChannelSet::stereo();
-    }
-    void processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) override
-    {
-        buffer.clear();
-        midi.clear();
-    }
-
-    juce::AudioProcessorEditor* createEditor() override;
-    bool hasEditor() const override { return true; }
-
-    const juce::String getName() const override { return "StixMaster"; }
-    bool acceptsMidi() const override { return true; }
-    bool producesMidi() const override { return false; }
-    bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.0; }
-
-    int getNumPrograms() override { return 1; }
-    int getCurrentProgram() override { return 0; }
-    void setCurrentProgram (int) override {}
-    const juce::String getProgramName (int) override { return {}; }
-    void changeProgramName (int, const juce::String&) override {}
-
-    void getStateInformation (juce::MemoryBlock&) override {}
-    void setStateInformation (const void*, int) override {}
-};
-
-class StixMasterEditor : public juce::AudioProcessorEditor
+StixMasterProcessor::StixMasterProcessor() : AudioProcessor (buses()), apvts (*this, nullptr, "StixMaster", layout())
 {
-public:
-    explicit StixMasterEditor (StixMasterProcessor& p) : AudioProcessorEditor (p) { setSize (520, 160); }
+    loadFactoryRhythms (sequencer.memory);
+}
 
-    void paint (juce::Graphics& g) override
+APVTS::ParameterLayout StixMasterProcessor::layout()
+{
+    using F = juce::AudioParameterFloat; using C = juce::AudioParameterChoice; using B = juce::AudioParameterBool;
+    auto id = [] (const char* s) { return juce::ParameterID { s, 1 }; };
+    APVTS::ParameterLayout l;
+    const char* names[] = { "BD level", "LT level", "HT level", "SD level", "HH level", "CY level" };
+    for (int i = 0; i < numOutputs; ++i) l.add (std::make_unique<F> (id (levelIds[i]), names[i], juce::NormalisableRange<float> (0.0f, 10.0f, 0.01f), 8.0f));
+    l.add (std::make_unique<F> (id (ids::levelACC), "Accent", juce::NormalisableRange<float> (0.0f, 10.0f, 0.01f), 8.0f));
+    l.add (std::make_unique<F> (id (ids::tempo), "Tempo", juce::NormalisableRange<float> (1.0f, 20.0f, 0.01f), 12.5f));
+    l.add (std::make_unique<F> (id (ids::volume), "Volume", juce::NormalisableRange<float> (0.0f, 10.0f, 0.01f), 8.0f));
+    l.add (std::make_unique<F> (id (ids::tone), "Tone", juce::NormalisableRange<float> (1.0f, 20.0f, 0.01f), 14.0f));
+    l.add (std::make_unique<C> (id (ids::rhythm), "Rhythm", juce::StringArray { "1", "2", "3", "4", "5", "6", "7", "8" }, 0));
+    l.add (std::make_unique<C> (id (ids::variation), "Variation", juce::StringArray { "A", "B", "AB", "FILL-IN" }, 0));
+    l.add (std::make_unique<C> (id (ids::fillIn), "Fill-in", juce::StringArray { "4", "8", "16" }, 0));
+    l.add (std::make_unique<C> (id (ids::mode), "Mode", juce::StringArray { "PLAY", "WRITE" }, 0));
+    l.add (std::make_unique<C> (id (ids::sound), "Sound", juce::StringArray { "BD", "LT", "HT", "SD", "CH", "OH", "CY", "ACC" }, 0));
+    l.add (std::make_unique<B> (id (ids::run), "Start/Stop", false));
+    l.add (std::make_unique<B> (id (ids::hostSync), "Follow host", true));
+    l.add (std::make_unique<F> (id (ids::tuneLT), "Low tom tuning", juce::NormalisableRange<float> (120.0f, 155.0f, 0.1f), 138.0f));
+    l.add (std::make_unique<F> (id (ids::tuneHT), "High tom tuning", juce::NormalisableRange<float> (165.0f, 195.0f, 0.1f), 180.0f));
+    l.add (std::make_unique<F> (id (ids::accentVelocity), "Accent velocity", juce::NormalisableRange<float> (1.0f, 127.0f, 1.0f), 100.0f));
+    return l;
+}
+
+bool StixMasterProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+{
+    if (layouts.getMainOutputChannelSet() != juce::AudioChannelSet::stereo()) return false;
+    for (int i = 1; i < layouts.outputBuses.size(); ++i)
+        if (! layouts.outputBuses[i].isDisabled() && layouts.outputBuses[i] != juce::AudioChannelSet::mono()) return false;
+    return true;
+}
+
+void StixMasterProcessor::prepareToPlay (double sampleRate, int)
+{
+    sr = sampleRate;
+    voices.prepare (sr);
+    readPanel();
+    mix.prepare (sr);
+    samplesToStep = 0.0; lastHostStep = -1; wasRunning = false;
+}
+
+void StixMasterProcessor::readPanel()
+{
+    for (int i = 0; i < numOutputs; ++i) mix.panel.slider[(size_t) i] = value (levelIds[i]);
+    mix.panel.accent = value (ids::levelACC);
+    mix.panel.volume = value (ids::volume);
+    mix.panel.tone = value (ids::tone);
+    voices.settings.ltHz = value (ids::tuneLT);
+    voices.settings.htHz = value (ids::tuneHT);
+    voices.apply();
+    sequencer.rhythm = (int) value (ids::rhythm);
+    sequencer.variation = (Variation) (int) value (ids::variation);
+    sequencer.fillInBars = 4 << (int) value (ids::fillIn);
+}
+
+void StixMasterProcessor::fire (uint8_t bits)
+{
+    mix.setAccent ((bits >> accentTrack) & 1);
+    for (int v = 0; v < numVoices; ++v) if ((bits >> v) & 1) voices.trigger ((Voice) v);
+}
+
+// General MIDI drum notes to voices.
+static int voiceForNote (int note)
+{
+    switch (note)
     {
-        g.fillAll (juce::Colour (0xff1c1c1e));
-        g.setColour (juce::Colour (0xffe8e2d4));
-        g.setFont (juce::FontOptions (22.0f, juce::Font::bold));
-        g.drawText ("STIXMASTER  SM305", getLocalBounds().removeFromTop (90), juce::Justification::centred);
-        g.setFont (juce::FontOptions (13.0f));
-        g.setColour (juce::Colour (0xffd9772b));
-        g.drawText (juce::String ("Build shell ") + STIXMASTER_COMMIT + ": no sound yet",
-                    getLocalBounds().removeFromBottom (80), juce::Justification::centred);
+        case 35: case 36: return BD;
+        case 38: case 40: case 37: return SD;
+        case 41: case 43: case 45: return LT;
+        case 47: case 48: case 50: return HT;
+        case 42: case 44: return CH;
+        case 46: return OH;
+        case 49: case 51: case 52: case 55: case 57: return CY;
+        default: return -1;
     }
-};
+}
 
-juce::AudioProcessorEditor* StixMasterProcessor::createEditor() { return new StixMasterEditor (*this); }
+void StixMasterProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
+{
+    juce::ScopedNoDenormals noDenormals;
+    const int n = buffer.getNumSamples();
+    readPanel();
+
+    for (int i = 0; i < numOutputs; ++i)
+    {
+        auto* bus = getBus (false, i + 1);
+        mix.panel.separate[(size_t) i] = bus != nullptr && bus->isEnabled();
+    }
+
+    // Host position.
+    bool hostPlaying = false; double hostBpm = 120.0, hostPpq = 0.0;
+    if (auto* ph = getPlayHead())
+        if (auto pos = ph->getPosition())
+        {
+            hostPlaying = pos->getIsPlaying();
+            if (auto b = pos->getBpm()) hostBpm = *b;
+            if (auto q = pos->getPpqPosition()) hostPpq = *q;
+        }
+
+    const bool writing = (int) value (ids::mode) == 1;
+    const bool sync = value (ids::hostSync) > 0.5f && ! writing;
+    const bool run = value (ids::run) > 0.5f && ! writing;
+    const int soundTrack = (int) value (ids::sound);
+    const int accentAt = (int) value (ids::accentVelocity);
+
+    if (writing && ! wasWriting) sequencer.beginWrite();
+    wasWriting = writing;
+    if (pendingClear.exchange (false) && writing) sequencer.clear();
+
+    if (run && ! wasRunning) { sequencer.start(); samplesToStep = 0.0; }
+    wasRunning = run;
+    if (! (sync && hostPlaying)) lastHostStep = -1;
+
+    const double hostSamplesPerStep = sr * 15.0 / juce::jmax (20.0, hostBpm);
+    const double freeSamplesPerStep = sr * stepSeconds (tempoDialToBpm (value (ids::tempo)));
+
+    auto midiIt = midi.begin();
+    std::array<double, numOutputs> v {}, sep {};
+    auto* left = buffer.getWritePointer (0);
+    auto* right = buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : nullptr;
+    float* aux[numOutputs] {};
+    for (int i = 0; i < numOutputs; ++i)
+        if (mix.panel.separate[(size_t) i]) { auto b = getBusBuffer (buffer, false, i + 1); if (b.getNumChannels() > 0) aux[i] = b.getWritePointer (0); }
+
+    for (int i = 0; i < n; ++i)
+    {
+        for (; midiIt != midi.end() && (*midiIt).samplePosition <= i; ++midiIt)
+        {
+            const auto m = (*midiIt).getMessage();
+            if (m.isNoteOn())
+            {
+                const int voice = voiceForNote (m.getNoteNumber());
+                if (voice >= 0) { mix.setAccent (m.getVelocity() >= accentAt); voices.trigger ((Voice) voice); }
+            }
+        }
+
+        if (writing)
+        {
+            if (const int key = pendingKey.exchange (0)) fire (sequencer.write (soundTrack, key == 1));
+            shownStep.store (sequencer.writePosition()); shownBar.store (sequencer.writeBarIndex());
+        }
+        else if (sync && hostPlaying)
+        {
+            const long long step = (long long) std::floor (hostPpq * 4.0 + (double) i / hostSamplesPerStep + 1.0e-9);
+            if (step != lastHostStep && step >= 0)
+            {
+                lastHostStep = step;
+                sequencer.locate (step);
+                shownStep.store (sequencer.currentStep()); shownBar.store (sequencer.currentBar());
+                fire (sequencer.clock());
+            }
+        }
+        else if (run)
+        {
+            samplesToStep -= 1.0;
+            if (samplesToStep <= 0.0)
+            {
+                samplesToStep += freeSamplesPerStep;
+                shownStep.store (sequencer.currentStep()); shownBar.store (sequencer.currentBar());
+                fire (sequencer.clock());
+            }
+        }
+        else shownStep.store (-1);
+
+        voices.tick (v);
+        const float out = (float) mix.tick (v, sep);
+        left[i] = out;
+        if (right != nullptr) right[i] = out;
+        for (int k = 0; k < numOutputs; ++k) if (aux[k] != nullptr) aux[k][i] = (float) (sep[(size_t) k] * 0.5);
+    }
+}
+
+void StixMasterProcessor::getStateInformation (juce::MemoryBlock& dest)
+{
+    auto state = apvts.copyState();
+    state.setProperty ("memory", juce::MemoryBlock (sequencer.memory.step, sizeof (sequencer.memory.step)).toBase64Encoding(), nullptr);
+    if (auto xml = state.createXml()) copyXmlToBinary (*xml, dest);
+}
+
+void StixMasterProcessor::setStateInformation (const void* data, int size)
+{
+    if (auto xml = getXmlFromBinary (data, size))
+    {
+        auto state = juce::ValueTree::fromXml (*xml);
+        if (! state.isValid()) return;
+        juce::MemoryBlock mem;
+        if (mem.fromBase64Encoding (state.getProperty ("memory").toString()) && mem.getSize() == sizeof (sequencer.memory.step))
+            std::memcpy (sequencer.memory.step, mem.getData(), mem.getSize());
+        apvts.replaceState (state);
+    }
+}
+
+// The instrument's own panel comes with phase 5; until then the host-style list of controls.
+juce::AudioProcessorEditor* StixMasterProcessor::createEditor() { return new juce::GenericAudioProcessorEditor (*this); }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new StixMasterProcessor(); }

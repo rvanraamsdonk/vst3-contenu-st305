@@ -303,3 +303,21 @@ tracks, continues into bar B in AB; CLEAR empties the bar.
 
 Tempo dial law: `bpm = 112.5 x 1.0829^(dial - 12.5)`, about 45 bpm at 1 and 204 bpm at 20. Only the point at
 12.5 is measured; the rest is an assumption until a second point is known.
+
+## 12. Plugin (phase 4)
+
+Code: `plugin/PluginProcessor.h/.cpp`. Validated with pluginval at strictness 5.
+
+- Parameters: the seven sliders, tempo, volume, tone, rhythm, variation, fill-in, mode, sound, start/stop; in
+  settings: follow host, low and high tom tuning, accent velocity.
+- Host sync (default): while the host plays, the step is taken from the song position (sixteenth notes), so the
+  rhythm always sits on the bar and follows tempo changes and locating. When the host is stopped, or with
+  follow host off, START/STOP and the TEMPO dial run it.
+- WRITE mode: the START and STOP keys enter a note or a rest for the track chosen with SOUND; the step sounds
+  with what is stored; CLEAR empties the bar.
+- MIDI: General MIDI drum notes play the voices (35/36 BD, 37/38/40 SD, 41/43/45 LT, 47/48/50 HT, 42/44 CH,
+  46 OH, 49/51/52/55/57 CY); velocity at or above the accent velocity (default 100) plays accented.
+- Outputs: stereo mix, plus six mono outputs BD LT HT SD HH CY, off by default. Activating one in the host
+  removes that voice from the mix, as a plug in the jack does.
+- State: all parameters and the pattern memory are saved with the project.
+- Editor: the host-style list of controls for now; the instrument's panel is phase 5.

@@ -61,6 +61,13 @@ public:
         return 0;
     }
 
+    // Host sync: jump to an absolute step count since the song start.
+    void locate (long long absoluteStep)
+    {
+        const int n = stepsPerBar (rhythm);
+        stepIndex = (int) (absoluteStep % n); barCount = (int) (absoluteStep / n); running = true;
+    }
+
     // One clock pulse: returns the track bits of the step that now sounds, then moves on.
     uint8_t clock()
     {
