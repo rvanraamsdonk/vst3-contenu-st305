@@ -4,3 +4,6 @@
 *.kicad_sch text eol=lf
 *.kicad_pro text eol=lf
 *.pl text eol=lf
+*.ttf binary
+*.png binary
+*.pdf binary

@@ -321,3 +321,21 @@ Code: `plugin/PluginProcessor.h/.cpp`. Validated with pluginval at strictness 5.
   removes that voice from the mix, as a plug in the jack does.
 - State: all parameters and the pattern memory are saved with the project.
 - Editor: the host-style list of controls for now; the instrument's panel is phase 5.
+
+## 13. Interface (phase 5)
+
+Code: `plugin/PluginEditor.h/.cpp`, the Contenu kit in `contenu/` (copied from Scoundrel; one line added to
+`contenu/ui/Tokens.h` for the StixMaster dot colour, violet, which the other Contenu repos do not have yet).
+Fonts in `third_party/fonts` (SIL OFL). Check without a host: `ui_snapshot <out.png> [default|grid|settings|about]`
+(configure with `-DSTIXMASTER_BUILD_SNAPSHOT=ON`). Current pictures: `docs/ref/ui-grid.png`, `docs/ref/ui-settings.png`.
+
+- Window drawn at 1000 x 490 (686 with the step grid) and scaled as a whole; Size 75 to 200 percent in the menu.
+- Panel: the unit's two decks. Upper: name, seven sliders with their 0 to 10 scales, TEMPO 1 to 20, DOWN BEAT
+  LED. Lower: RHYTHM SELECTION, VOLUME, TONE, SOUND, CLEAR, the FILL-IN, VARIATION and MODE slide switches,
+  START and STOP keys with NOTE and REST above them. White legends for PLAY, orange for what works in WRITE.
+- Top bar (Contenu): badge, readout (rhythm, variation, step, tempo or HOST SYNC), GRID, settings cog, maker, menu.
+- GRID: the selected rhythm's memory, bars A and B, one row per track; click a step to set or clear it; the
+  playing step is outlined. It edits the same memory as WRITE mode.
+- Settings: follow host, low and high tom tuning, accent velocity, restore the factory rhythms.
+- START and STOP: in PLAY they start and stop the internal clock (with follow host on, the host's transport
+  runs the rhythm while it plays); in WRITE they enter a note or a rest.

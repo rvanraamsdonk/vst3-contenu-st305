@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "PluginEditor.h"
 
 using namespace stix;
 using APVTS = juce::AudioProcessorValueTreeState;
@@ -193,6 +194,8 @@ void StixMasterProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
 void StixMasterProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
     auto state = apvts.copyState();
+    state.setProperty ("editorWidth", editorWidth.load(), nullptr);
+    state.setProperty ("showGrid", showGrid.load(), nullptr);
     state.setProperty ("memory", juce::MemoryBlock (sequencer.memory.step, sizeof (sequencer.memory.step)).toBase64Encoding(), nullptr);
     if (auto xml = state.createXml()) copyXmlToBinary (*xml, dest);
 }
@@ -206,11 +209,12 @@ void StixMasterProcessor::setStateInformation (const void* data, int size)
         juce::MemoryBlock mem;
         if (mem.fromBase64Encoding (state.getProperty ("memory").toString()) && mem.getSize() == sizeof (sequencer.memory.step))
             std::memcpy (sequencer.memory.step, mem.getData(), mem.getSize());
+        editorWidth.store (juce::jlimit (600, 2000, (int) state.getProperty ("editorWidth", 1000)));
+        showGrid.store ((bool) state.getProperty ("showGrid", false));
         apvts.replaceState (state);
     }
 }
 
-// The instrument's own panel comes with phase 5; until then the host-style list of controls.
-juce::AudioProcessorEditor* StixMasterProcessor::createEditor() { return new juce::GenericAudioProcessorEditor (*this); }
+juce::AudioProcessorEditor* StixMasterProcessor::createEditor() { return new StixMasterEditor (*this); }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new StixMasterProcessor(); }
