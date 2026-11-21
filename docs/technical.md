@@ -253,3 +253,41 @@ were analysed for pitch (zero crossings), decay (2 ms RMS envelope) and spectrum
    checked the same way when they are entered as code.
 5. Step-by-step transcription of the two long recordings (voices in context, accent depth, hi-hat choke).
 6. Schematic: the block-level parts of sheets 2 and 3 can only become component level with better board photos.
+
+## 10. Engine model (phase 2)
+
+Code: `dsp/StixVoices.h`, `dsp/StixMix.h`. Tests: `tests/engine_tests.cpp`. Renders: `tools/render.cpp`
+(`build\Release\render.exe out` writes one WAV per voice and `demo.wav`).
+
+| Block | Model | Set by |
+| --- | --- | --- |
+| BD, LT, HT, SD body | resonator kicked by the trigger; frequency and ring time are the cell's network; pitch a little higher while the swing is large | `VoiceSettings` (Hz, ring time constant, sweep) |
+| SD noise | white noise, 700 Hz to 3.5 kHz band, through an envelope of 17 ms | noise seconds, level, band |
+| Metal source | six band-limited square oscillators, summed | six frequencies, spread |
+| CH, OH | source through two high-pass sections (coupling capacitors) and a tuned stage at 8.8 kHz, envelope 22.6 ms and 135 ms | hat Hz, Q, seconds |
+| CY | same source, tuned stage at 10.2 kHz, envelope 236 ms | cymbal Hz, Q, seconds |
+| Mix | accent gain on all voices, sliders, separate outputs remove a voice from the mix, tone as one-pole treble cut, volume | `PanelLevels` |
+
+Test results (48 kHz), with the measured range each must fall in:
+
+| Figure | Model | Measured range |
+| --- | --- | --- |
+| BD pitch | 85 Hz | 82 to 88 |
+| BD decay to -20 dB | 80 ms | 76 to 82 |
+| LT pitch | 138 Hz | 127 to 151 |
+| LT decay to -20 dB | 100 ms | 82 to 108 |
+| HT pitch, onset pitch | 180 Hz, 190 Hz | 174 to 185, 187 to 216 |
+| HT decay to -20 dB | 60 ms | 42 to 78 |
+| SD body | 247 Hz | 247 |
+| SD decay to -20 dB | 32 ms | 24 to 34 |
+| CH decay to -20 dB | 56 ms | 46 to 58 |
+| OH decay to -20 dB | 310 ms | 310 |
+| CY decay to -20 dB | 540 ms | 544 |
+| Accent at ACC 10 | 6 dB | not yet measured |
+
+Band balance of the renders against the recordings (share of energy, 4 to 9 kHz / 9 to 18 kHz): CH 74 / 23
+against 60 to 68 / 29 to 39; CY 40 / 59 against 36 / 63. Snare, 200 Hz to 1 kHz: 43 against 44.
+
+Left for calibration (phase 6): the six oscillator frequencies (the model's strongest lines sit lower than the
+recorded 6.9 to 8.3 kHz lines), accent depth, tone curve end points, slider law, relative voice levels,
+whether a closed hi-hat cuts an open one (off for now).

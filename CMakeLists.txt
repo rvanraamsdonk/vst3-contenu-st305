@@ -15,6 +15,11 @@ set(STIXMASTER_JUCE_PATH "" CACHE PATH "Use a local JUCE checkout instead of dow
 
 enable_testing()
 
+# ---- Sound engine tests and renderer (no dependencies) ----
+add_executable(engine_tests tests/engine_tests.cpp)
+add_test(NAME engine_tests COMMAND engine_tests)
+add_executable(render tools/render.cpp)
+
 if(STIXMASTER_JUCE_PATH)
     add_subdirectory(${STIXMASTER_JUCE_PATH} juce EXCLUDE_FROM_ALL)
 else()
