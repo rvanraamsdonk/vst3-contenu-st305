@@ -8,16 +8,19 @@ Status 2026-11-21: plan approved. Analysis complete as far as the sources allow;
 
 ## 1. Sources
 
+All files are in `docs/reference` (index and original names: `docs/reference/README.md`; paths below are relative
+to it). The tools that measured them are in `tools/analysis`.
+
 | Source | What it gives |
 |---|---|
-| English manual, 8 pages (`stix_st305.pdf`) | controls, write and play procedure, trigger specification |
-| French manual, 10 pages (cleaner scan) | same, plus readable factory rhythms (page 7) and more detail on accent and outputs |
-| 12 board photos (`Screenshot 2026-11-21 17xxxx.png`) | component side overview (170952), solder side overview (171030), close-ups, spares list (171230) |
-| 6 product photos | panel layout, colours, rear jacks |
-| `stix-samples.rar`, 20 recordings | BD, LT, HT, SD, CH, OH, CY at tone soft, medium, hard. 14 unpack; CY x3, HT-soft, LT-hard, LT-soft are damaged |
-| Second sample set, 7 single hits (`kick1`, `LoTom1`, `HiTom1`, `Snare1`, `CH1`, `OH1`, `Cymbal1`, mono, normalised) | one take per voice from another recording chain or unit, including the cymbal |
-| Two long recordings (`ST305 GROUP A PATTERNS 1-12.wav`, `GROUP A+B`, Cubase exports, 24 bit, 66 s and 129 s) | eight rhythms played in context at 112.5 bpm (step 133.3 ms); not the factory rhythms |
-| Boss DR-55 service notes, Feb 21 1980 | full schematic, parts list, board layout, voice specifications: the reference design |
+| English manual, 8 pages (`manuals/st-305-manual-en.pdf`) | controls, write and play procedure, trigger specification |
+| French manual, 10 pages, cleaner scan (`manuals/st-305-manual-fr.pdf`) | same, plus readable factory rhythms (page 7) and more detail on accent and outputs |
+| 12 board photos (`photos/board/`) | component side overview (board-170952), solder side overview (board-171030), close-ups, spares list |
+| 8 product photos (`photos/unit/`) | panel layout, colours, rear jacks; `panel-straight-on.jpg` is the layout reference |
+| Sample set 1, 20 recordings (`audio/hits-set1/`) | BD, LT, HT, SD, CH, OH, CY at tone soft, medium, hard. 14 unpack; CY x3, HT-soft, LT-hard, LT-soft are damaged |
+| Sample set 2, 7 single hits (`audio/hits-set2/`: `kick1`, `LoTom1`, `HiTom1`, `Snare1`, `CH1`, `OH1`, `Cymbal1`, mono, normalised) | one take per voice from another recording chain or unit, including the cymbal |
+| Two long recordings (`audio/patterns/group-a-variation-a.wav`, `group-a-fill-in-4.wav`, Cubase exports, 24 bit, 66 s and 129 s) | eight rhythms played in context at 112.5 bpm (step 133.3 ms); not the factory rhythms |
+| Boss DR-55 service notes, Feb 21 1980 (`dr-55/boss-dr-55-service-notes-1980.pdf`) | full schematic, parts list, board layout, voice specifications: the reference design |
 
 Confidence marks: **A** read directly from a source. **B** inferred from the board, consistent with the
 samples. **C** taken from the DR-55 and fitted to the samples.
@@ -109,13 +112,13 @@ To check against the staff notation printed beside each grid before the patterns
 The two long recordings are of one unit playing its eight rhythm positions, first with VARIATION on A, then
 on FILL-IN (fill-in switch on 4). Step clock 133.3 ms in every position (112.5 bpm).
 
-Panel settings during the recording (video frame, `docs/ref/panel-settings-group-a.png`; readings to about
+Panel settings during the recording (video frame, `docs/reference/audio/patterns/panel-settings-variation-a.png`; readings to about
 half a division): sliders BD 9.5, LT 9.5, HT 9.5, SD 9, HH 8, CY 7.5, ACC 10; TEMPO about 12.5; VOL. about 9;
 TONE about 17 (towards hard); FILL-IN 4; VARIATION A; MODE PLAY. This gives one calibration point for the
 tempo scale: 12.5 on the dial is 112.5 bpm. It also fixes the mix balance and tone of the recordings, so the
 plugin at these settings must match them.
 
-Second recording (`docs/ref/panel-settings-group-a-b.png`): identical sliders, tempo, volume and tone;
+Second recording (`docs/reference/audio/patterns/panel-settings-fill-in-4.png`): identical sliders, tempo, volume and tone;
 VARIATION in its lowest position (FILL-IN), FILL-IN switch in its top position (4). The DOWN BEAT LED is
 lit in the frame.
 
@@ -327,14 +330,14 @@ Code: `plugin/PluginProcessor.h/.cpp`. Validated with pluginval at strictness 5.
 Code: `plugin/PluginEditor.h/.cpp`, the Contenu kit in `contenu/` (copied from Scoundrel; one line added to
 `contenu/ui/Tokens.h` for the StixMaster dot colour, violet, which the other Contenu repos do not have yet).
 Fonts in `third_party/fonts` (SIL OFL). Check without a host: `ui_snapshot <out.png> [default|grid|settings|about]`
-(configure with `-DSTIXMASTER_BUILD_SNAPSHOT=ON`). Current pictures: `docs/ref/ui-grid.png`, `docs/ref/ui-settings.png`.
+(configure with `-DSTIXMASTER_BUILD_SNAPSHOT=ON`). Current pictures: `docs/images/ui-grid.png`, `docs/images/ui-settings.png`.
 
 - Window drawn at 1100 x 642 (860 with the step grid) and scaled as a whole. It opens at 80 percent (880 x 514); Size 70 to 200 percent in the menu.
 - The panel is laid out in the coordinates of the straight-on reference photo: every knob, slider, switch, key,
   label box, scale and connecting line sits where it does on the unit, with the same colours (blue-grey matte
   case, off-white print, brown-orange print for WRITE functions). Knobs, slide pots, slide switches, keys, the
   CLEAR button and the LED are drawn with light from the upper left and their own shadows. The static artwork
-  is rendered once at twice the size. Reference picture: `docs/ref/ui-panel.png`.
+  is rendered once at twice the size. Reference picture: `docs/images/ui-panel.png`.
 - The two names on the panel (upper left and centre of the front field) are StixMaster lettering in the place
   and manner of the original names, not copies of the original logotypes.
 - Panel: the unit's two decks. Upper: name, seven sliders with their 0 to 10 scales, TEMPO 1 to 20, DOWN BEAT
