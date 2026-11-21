@@ -20,6 +20,7 @@ inline juce::Rectangle<int> box (float x, float y, float w, float h) { return ju
 inline juce::AffineTransform photoSpace() { return juce::AffineTransform::translation (-22.0f, -8.0f).scaled (K).translated (0.0f, (float) topBar); }
 
 // Colours sampled from the photos: blue-grey matte body, off-white print, brown-orange print for WRITE functions.
+const juce::Colour orangeBright (0xffcf7d52);     // the WRITE colour, lifted a little where the print is small
 const juce::Colour body (0xff474c52), inset (0xff42474d), legend (0xffecebe5), orange (0xffa9603f), printDark (0xff2b2d30);
 
 enum class Face { sans, bold, display, mono, title };
@@ -762,6 +763,24 @@ public:
         g.setColour (cn::muted);
         g.drawText (readoutRight, lcd.reduced (12.0f, 0.0f), juce::Justification::centredRight);
 
+        // green LEDs at the active position of FILL-IN, VARIATION and MODE
+        {
+            static const char* const params[3] = { ids::fillIn, ids::variation, ids::mode };
+            for (int sw = 0; sw < 3; ++sw)
+            {
+                const int active = (int) processor.apvts.getRawParameterValue (params[sw])->load();
+                for (int p = 0; p < switchPositions (sw); ++p)
+                {
+                    const juce::Point<float> c (mx (switchLedX (sw)), my (switchLedY (sw, p)));
+                    const float rr = 1.9f * K;
+                    const bool on = p == active;
+                    if (on) { g.setGradientFill (juce::ColourGradient (juce::Colour (0xff4dff7a).withAlpha (0.45f), c.x, c.y, juce::Colours::transparentBlack, c.x + rr * 3.4f, c.y, true)); g.fillEllipse (juce::Rectangle<float> (rr * 6.8f, rr * 6.8f).withCentre (c)); }
+                    g.setGradientFill (juce::ColourGradient (juce::Colour (on ? 0xffb6ffc4 : 0xff2f4a36), c.x - rr * 0.3f, c.y - rr * 0.3f, juce::Colour (on ? 0xff1fbf4c : 0xff14231a), c.x + rr, c.y + rr, true));
+                    g.fillEllipse (juce::Rectangle<float> (rr * 2.0f, rr * 2.0f).withCentre (c));
+                }
+            }
+        }
+
         // DOWN BEAT LED: a red dome, glowing on the first step
         const juce::Point<float> led (mx (841.7f), my (123.0f));
         const float r = 4.6f * K;
@@ -781,6 +800,14 @@ public:
 private:
     using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
     static juce::Rectangle<float> lcdArea() { return { 244.0f, 6.0f, (float) StixMasterEditor::baseWidth - 244.0f - 252.0f, 28.0f }; }
+    // LEDs beside the three slide switches: 0 FILL-IN, 1 VARIATION, 2 MODE (photo coordinates).
+    static int switchPositions (int sw) { return sw == 0 ? 3 : sw == 1 ? 4 : 2; }
+    static float switchLedX (int sw) { return sw == 0 ? 714.5f : sw == 1 ? 777.5f : 841.5f; }
+    static float switchLedY (int sw, int p)
+    {
+        static const float y[3][4] = { { 298.5f, 311.5f, 324.5f, 0.0f }, { 288.5f, 301.0f, 313.5f, 327.5f }, { 300.0f, 317.0f, 0.0f, 0.0f } };
+        return y[sw][p];
+    }
     static float faderX (int i) { static const float x[7] = { 206.7f, 269.3f, 331.7f, 395.0f, 458.3f, 521.7f, 585.0f }; return x[i]; }
     bool writing() const { return (int) processor.apvts.getRawParameterValue (ids::mode)->load() == 1; }
     void setRun (bool on) { if (auto* p = processor.apvts.getParameter (ids::run)) p->setValueNotifyingHost (on ? 1.0f : 0.0f); }
@@ -1014,34 +1041,39 @@ private:
         label (g, "SOUND", { 521.7f, 406.7f, 51.6f, 15.0f }, orange, printDark, 12.0f);
         label (g, "CLEAR", { 565.0f, 440.0f, 51.7f, 15.0f }, orange, printDark, 12.0f);
 
-        // switches
+        // switches. The position legends are a little larger and clearer than on the unit, and each position has a
+        // small green LED (drawn in paint) where the unit prints a square mark.
         label (g, "FILL-IN", { 674.0f, 261.7f, 53.3f, 11.6f }, legend, printDark, 9.0f);
         label (g, "VARIATION", { 730.0f, 261.7f, 68.3f, 11.6f }, legend, printDark, 9.0f);
         label (g, "MODE", { 801.0f, 261.7f, 53.3f, 11.6f }, legend, printDark, 9.0f);
-        const auto mark = [&g] (float x, float y) { g.fillRect (x - 1.3f, y - 1.3f, 2.6f, 2.6f); };
+        const auto left = juce::Justification::centredLeft;
+        const float size = 9.8f;
         g.setColour (legend);
-        mark (715.0f, 298.5f); print (g, "4", { 718.0f, 294.0f, 10.0f, 9.0f }, 8.2f, juce::Justification::centredLeft);
-        mark (715.0f, 311.5f); print (g, "8", { 718.0f, 307.0f, 10.0f, 9.0f }, 8.2f, juce::Justification::centredLeft);
-        mark (715.0f, 324.5f); print (g, "16", { 718.0f, 320.0f, 14.0f, 9.0f }, 8.2f, juce::Justification::centredLeft);
-        wire ({ { 726.0f, 298.5f }, { 734.5f, 298.5f }, { 734.5f, 327.5f }, { 744.0f, 327.5f } });
-        wire ({ { 726.0f, 311.5f }, { 734.5f, 311.5f } });
-        wire ({ { 731.0f, 324.5f }, { 734.5f, 324.5f } });
-        mark (746.5f, 327.5f);
-        mark (778.0f, 327.5f); print (g, "FILL-IN", { 781.0f, 323.0f, 34.0f, 9.0f }, 8.2f, juce::Justification::centredLeft);
-        print (g, "PLAY", { 840.0f, 295.5f, 24.0f, 9.0f }, 8.2f, juce::Justification::centredLeft);
-        mark (842.0f, 307.5f);
-        g.setColour (orange);
-        mark (778.0f, 289.5f); print (g, "A", { 781.0f, 285.0f, 12.0f, 9.0f }, 8.2f, juce::Justification::centredLeft);
-        mark (778.0f, 300.5f); print (g, "B", { 781.0f, 296.0f, 12.0f, 9.0f }, 8.2f, juce::Justification::centredLeft);
-        mark (778.0f, 311.5f); print (g, "AB", { 781.0f, 307.0f, 16.0f, 9.0f }, 8.2f, juce::Justification::centredLeft);
-        mark (842.0f, 317.0f); print (g, "WRITE", { 841.0f, 320.5f, 30.0f, 9.0f }, 8.2f, juce::Justification::centredLeft);
+        print (g, "4", { 719.5f, switchLedY (0, 0) - 5.0f, 10.0f, 10.0f }, size, left);
+        print (g, "8", { 719.5f, switchLedY (0, 1) - 5.0f, 10.0f, 10.0f }, size, left);
+        print (g, "16", { 719.5f, switchLedY (0, 2) - 5.0f, 14.0f, 10.0f }, size, left);
+        wire ({ { 727.5f, 298.5f }, { 736.0f, 298.5f }, { 736.0f, 327.5f }, { 744.0f, 327.5f } });
+        wire ({ { 727.5f, 311.5f }, { 736.0f, 311.5f } });
+        wire ({ { 732.5f, 324.5f }, { 736.0f, 324.5f } });
+        g.fillRect (745.2f, 326.2f, 2.6f, 2.6f);
+        print (g, "FILL-IN", { 782.5f, switchLedY (1, 3) - 5.0f, 40.0f, 10.0f }, size, left);
+        print (g, "PLAY", { 846.5f, switchLedY (2, 0) - 5.0f, 28.0f, 10.0f }, size, left);
+        g.setColour (orangeBright);
+        print (g, "A", { 782.5f, switchLedY (1, 0) - 5.0f, 12.0f, 10.0f }, size, left);
+        print (g, "B", { 782.5f, switchLedY (1, 1) - 5.0f, 12.0f, 10.0f }, size, left);
+        print (g, "AB", { 782.5f, switchLedY (1, 2) - 5.0f, 18.0f, 10.0f }, size, left);
+        print (g, "WRITE", { 846.5f, switchLedY (2, 1) - 5.0f, 34.0f, 10.0f }, size, left);
+        g.setColour (juce::Colours::black.withAlpha (0.55f));     // LED seats
+        for (int sw = 0; sw < 3; ++sw)
+            for (int p = 0; p < switchPositions (sw); ++p)
+                g.fillEllipse (juce::Rectangle<float> (5.2f, 5.2f).withCentre ({ switchLedX (sw), switchLedY (sw, p) }));
 
         // what the two keys enter in WRITE: a note, a rest
         g.setColour (orange);
         g.fillRect (691.7f, 355.0f, 60.0f, 16.7f);
         g.fillRect (776.0f, 355.0f, 60.7f, 16.7f);
         wire ({ { 751.7f, 363.3f }, { 776.0f, 363.3f } });
-        wire ({ { 836.7f, 363.3f }, { 876.0f, 363.3f }, { 876.0f, 324.5f }, { 868.0f, 324.5f } });
+        wire ({ { 836.7f, 363.3f }, { 864.0f, 363.3f }, { 864.0f, 325.0f } });
         g.setColour (printDark);
         {   // sixteenth note
             g.fillEllipse (717.0f, 364.0f, 5.0f, 3.8f);
@@ -1062,7 +1094,7 @@ private:
         label (g, "STOP", { 775.7f, 451.0f, 61.0f, 16.7f }, legend, printDark, 12.5f);
         g.setColour (legend);
         wire ({ { 752.3f, 459.3f }, { 775.7f, 459.3f } });
-        wire ({ { 836.7f, 459.3f }, { 883.3f, 459.3f }, { 883.3f, 300.0f }, { 866.0f, 300.0f } });
+        wire ({ { 836.7f, 459.3f }, { 886.0f, 459.3f }, { 886.0f, 300.0f }, { 874.0f, 300.0f } });
 
         // the Contenu mark, quiet, in the corner of the front field
         contenu::brand::drawMark (g, { 52.0f, 455.0f, 13.0f, 13.0f }, legend.withAlpha (0.55f), cn::dots::stixMaster);
@@ -1089,6 +1121,8 @@ private:
             repaint (0, 0, getWidth(), topBar);
             repaint (juce::Rectangle<float> (60.0f, 60.0f).withCentre ({ mx (841.7f), my (123.0f) }).toNearestInt());
         }
+        const int switches = (int) v.getRawParameterValue (ids::fillIn)->load() * 100 + (int) v.getRawParameterValue (ids::variation)->load() * 10 + (int) v.getRawParameterValue (ids::mode)->load();
+        if (switches != lastSwitches) { lastSwitches = switches; repaint (box (700.0f, 280.0f, 160.0f, 60.0f)); }
         if (step != lastStep) { lastStep = step; if (grid.isVisible()) grid.repaint(); }
     }
 
@@ -1103,7 +1137,7 @@ private:
     float midiLevel = 0.0f;
     juce::Image background;
     float ledLevel = 0.0f;
-    int lastStep = -2;
+    int lastStep = -2, lastSwitches = -1;
     juce::String readout, readoutRight;
 };
 
