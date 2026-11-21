@@ -49,11 +49,15 @@ namespace contenu::tokens
     X (bigKeyDown,   "big-key-down",  0xffe86f0c, "the big action key, pressed")
 
 /** Product dots: the coloured dot in each product's badge and About mark. One per product. */
+// One registry of product dots, the same in every Contenu repo: each product's colour must differ from all others.
 #define CONTENU_PRODUCT_DOTS(X) \
     X (lyricsRadar, "lyricsradar", 0xffe8740f, "LyricsRadar (amber)") \
     X (protean,     "protean",     0xff1fb5a8, "Protean (teal)") \
     X (scoundrel,   "scoundrel",   0xffd8434f, "Scoundrel (crimson)") \
     X (origin,      "origin",      0xff3f7fd6, "Origin (azure)") \
+    X (orchestra,   "orchestra",   0xffe6c229, "Siel Orchestra (gold)") \
+    X (kestrel,     "kestrel",     0xff8a5cd6, "Kestrel (violet)") \
+    X (octet,       "octet",       0xff7d6be0, "Octet (violet)") \
     X (stixMaster,  "stixmaster",  0xff9bd13a, "StixMaster (lime)")
 
 struct Colour   { const char* name; std::uint32_t argb; const char* role; };
