@@ -530,7 +530,7 @@ void PanelLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     {
         const float a = (float) i * pi_f / 30.0f;
         const float lit = 0.5f + 0.5f * std::cos (a + 0.8f);          // brighter towards the upper left
-        g.setColour (juce::Colours::white.withAlpha (0.03f + 0.10f * lit));
+        g.setColour (juce::Colours::white.withAlpha (0.03f + 0.20f * lit * lit));
         g.drawLine (c.x + R * 0.84f * std::sin (a), c.y - R * 0.84f * std::cos (a), c.x + R * 0.985f * std::sin (a), c.y - R * 0.985f * std::cos (a), R * 0.035f);
     }
     g.setColour (juce::Colours::black.withAlpha (0.55f));
@@ -540,14 +540,42 @@ void PanelLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     const float r = R * 0.80f;
     g.setColour (juce::Colours::black.withAlpha (0.75f));
     g.fillEllipse (juce::Rectangle<float> (r * 2.08f, r * 2.08f).withCentre (c.translated (0.0f, r * 0.03f)));
-    juce::ColourGradient cap (juce::Colour (0xff3d3f42), c.x - r * 0.35f, c.y - r * 0.45f, juce::Colour (0xff070707), c.x + r * 0.9f, c.y + r * 0.9f, true);
-    cap.addColour (0.45, juce::Colour (0xff1c1d1f));
+    // Glossy black plastic: a deep black dome, a soft window reflection, a crisp glint and reflected light at the far edge.
+    const auto capArea = juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (c);
+    juce::ColourGradient cap (juce::Colour (0xff232527), c.x - r * 0.30f, c.y - r * 0.40f, juce::Colour (0xff020202), c.x + r * 0.95f, c.y + r * 0.95f, true);
+    cap.addColour (0.35, juce::Colour (0xff0d0e0f));
     g.setGradientFill (cap);
-    g.fillEllipse (juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (c));
+    g.fillEllipse (capArea);
+    {
+        juce::Graphics::ScopedSaveState state (g);
+        juce::Path clip; clip.addEllipse (capArea);
+        g.reduceClipRegion (clip);
+        // the room's light, mirrored as a broad soft band across the upper left
+        juce::Path band; band.addEllipse (juce::Rectangle<float> (r * 1.9f, r * 1.05f).withCentre ({ 0.0f, -r * 0.62f }));
+        g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.30f), c.x - r * 0.45f, c.y - r * 0.85f, juce::Colours::transparentWhite, c.x - r * 0.1f, c.y - r * 0.05f, false));
+        g.fillPath (band, juce::AffineTransform::rotation (-0.55f).translated (c.x, c.y));
+        // a crisp glint
+        juce::Path glint; glint.addEllipse (juce::Rectangle<float> (r * 0.62f, r * 0.20f).withCentre ({ 0.0f, -r * 0.70f }));
+        g.setColour (juce::Colours::white.withAlpha (0.55f));
+        g.fillPath (glint, juce::AffineTransform::rotation (-0.62f).translated (c.x, c.y));
+        g.setColour (juce::Colours::white.withAlpha (0.85f));
+        g.fillPath (glint, juce::AffineTransform::scale (0.45f, 0.5f, 0.0f, -r * 0.70f).rotated (-0.62f).translated (c.x, c.y));
+        // light bounced back from the panel on the shadow side
+        juce::Path back; back.addCentredArc (c.x, c.y, r * 0.90f, r * 0.90f, 0.0f, 1.55f, 2.75f, true);
+        g.setColour (juce::Colour (0xff9fb0c0).withAlpha (0.13f));
+        g.strokePath (back, juce::PathStrokeType (r * 0.10f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    }
     juce::Path rim;
-    rim.addCentredArc (c.x, c.y, r - 0.8f, r - 0.8f, 0.0f, -2.2f, -0.2f, true);
-    g.setColour (juce::Colours::white.withAlpha (0.16f));
-    g.strokePath (rim, juce::PathStrokeType (1.2f));
+    rim.addCentredArc (c.x, c.y, r - 0.6f, r - 0.6f, 0.0f, -2.3f, -0.1f, true);
+    g.setColour (juce::Colours::white.withAlpha (0.42f));
+    g.strokePath (rim, juce::PathStrokeType (1.1f));
+    // the skirt shines too: a highlight running round its upper left shoulder
+    juce::Path shoulder;
+    shoulder.addCentredArc (c.x, c.y, R * 0.925f, R * 0.925f, 0.0f, -1.9f, -0.35f, true);
+    g.setColour (juce::Colours::white.withAlpha (0.20f));
+    g.strokePath (shoulder, juce::PathStrokeType (R * 0.07f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    g.setColour (juce::Colours::white.withAlpha (0.38f));
+    g.strokePath (shoulder, juce::PathStrokeType (R * 0.02f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
     // pointer block
     const float a = startAngle + pos * (endAngle - startAngle);
