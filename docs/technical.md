@@ -1,0 +1,139 @@
+# StixMaster SM305: technical document
+
+Reconstruction of the Sound Master Stix Programma ST-305 drum machine. No factory schematic exists. This
+document and the KiCad schematic in `hardware/kicad/` are built up as the analysis progresses; nothing is
+coded until the analysis is complete and approved.
+
+Status 2026-11-21: analysis in progress. Sheet 1 (sound generators) drawn. See section 9 for what is open.
+
+## 1. Sources
+
+| Source | What it gives |
+|---|---|
+| English manual, 8 pages (`stix_st305.pdf`) | controls, write and play procedure, trigger specification |
+| French manual, 10 pages (cleaner scan) | same, plus readable factory rhythms (page 7) and more detail on accent and outputs |
+| 12 board photos (`Screenshot 2026-11-21 17xxxx.png`) | component side overview (170952), solder side overview (171030), close-ups, spares list (171230) |
+| 6 product photos | panel layout, colours, rear jacks |
+| `stix-samples.rar`, 20 recordings | BD, LT, HT, SD, CH, OH, CY at tone soft, medium, hard. 14 unpack; CY x3, HT-soft, LT-hard, LT-soft are damaged |
+| Boss DR-55 service notes, Feb 21 1980 | full schematic, parts list, board layout, voice specifications: the reference design |
+
+Confidence marks: **A** read directly from a source. **B** inferred from the board, consistent with the
+samples. **C** taken from the DR-55 and fitted to the samples.
+
+## 2. The machine
+
+Panel, upper deck: seven level sliders (BD, LT, HT, SD, OH/CH, CY, ACC, scale 0 to 10), TEMPO (1 to 20), DOWN
+BEAT LED. Lower deck: RHYTHM SELECTION (1 to 6 = 16 step, 7 and 8 = 12 step), VOL./POWER (0 to 10), TONE (1 to
+20, soft to hard), SOUND (BD LT HT SD CH OH CY ACC), CLEAR, FILL-IN (4, 8, 16), VARIATION (A, B, AB, FILL-IN),
+MODE (PLAY, WRITE), START, STOP. Rear: six separate outputs (BD LT HT SD HH CY), OUT PUT, FOOT SW., TRIGGER SQ,
+OUT, IN, AC adaptor 6 V. Four 1.5 V cells; they also keep the memory.
+
+## 3. Sequencer (A)
+
+- 8 rhythms x 2 bars (A, B) x 16 steps (12 used in positions 7 and 8) x 8 tracks (BD LT HT SD CH OH CY ACC).
+- Variation A or B repeats one bar. AB plays A then B. FILL-IN plays A, with B as the last bar of every 4, 8
+  or 16 bars (A A A B, 7 x A then B, 15 x A then B).
+- Write: stop, choose rhythm and variation, MODE to WRITE (LED lights: step 1), choose the track with SOUND,
+  then START = note, STOP = rest, one step per press. The step counter wraps at the bar end (or after two
+  bars in AB) and the LED lights again. Steps already written sound while writing. CLEAR held about a second
+  empties the selected bar, or both bars in AB.
+- Play: START and STOP (or a push-on/push-off foot switch, which disables the keys). LED on the first step of
+  each bar.
+- Trigger IN and OUT: the step clock, positive pulse of 8 to 10 ms, under 6 V. SQ: the accent track.
+- Factory rhythms: positions 1, 2, 3, 4 and 7. Positions 5, 6 and 8 are empty (the manual says to start
+  writing at 5). Grids are in the French manual, page 7.
+
+Hardware (B): the DR-55 scheme doubled. DR-55: one TC5501P (256 x 4 bit) holds four tracks; a 4520 dual
+counter gives the step address, the rhythm switch and variation switch give the upper address lines, a 4011
+makes the tempo clock and the start/stop flip-flop, diode gates reset the counter after 12 or 16 steps. The
+ST-305 has two TC5501P (eight tracks), one TC4520BP, one TC4011UBP, and a TC4584BP between the fill-in and
+variation switches that the DR-55 lacks (bar counting for fill-in).
+
+## 4. Sound generators
+
+### 4.1 Measurements from the recordings
+
+| Voice | Pitch | Decay to -10 / -20 / -40 dB | Notes |
+|---|---|---|---|
+| BD | 85 Hz (78 Hz in the first cycle) | 46 / 76 / 154 ms | pure tone, no change with TONE |
+| LT | 127 Hz | 46 / 82 / 150 ms | |
+| HT | 174 Hz, 187 Hz at onset | 16 / 42 / 122 ms | |
+| SD | 247 Hz body + noise | 12 to 16 / 30 to 34 / 112 to 146 ms | noise band 1 to 18 kHz |
+| CH | lines between 6.2 and 9.4 kHz | 32 / 46 ms | |
+| OH | same lines | 132 / 166 ms | |
+| CY | not available | | |
+
+Hi-hat lines, present in all five CH and OH recordings within 30 Hz: 6930, 7005, 7155, 7335, 7785, 7995,
+8100, 8175, 8295, 9150, 9330 Hz. The snare's high-frequency lines differ from take to take (noise).
+
+### 4.2 DR-55 reference circuits (A, from the service notes)
+
+- **BD**: Q7 with a three-section network C2, C3, C4 = 68n and R7, R8, R9 = 22k to ground, C5 = 68n from
+  the far end back to the collector, R5 = 2.2M collector to base, R4 = 10k to supply, R12 = 820 in the
+  emitter (a 1.8k trimmer on early units: decay). Trigger through R11 = 680k. Buffer Q1 (C1 = 47n in,
+  220k collector to base, R6 = 22k, R1 = 1k), out through R10 = 150k and C26 = 27n. Specification: 62 Hz.
+- **SD body**: Q10 with C15, C16, C17 = 6.8n, 22k and 22k to ground, 2.2M collector to base, R25 = 10k,
+  R27 = 330, trigger through R30 = 470k, out through R26 = 180k and C18 = 4.7n. Specification: 320 Hz.
+- **RS** (rim shot, not in the ST-305): same cell with 1.5n and 2.2n. 1330 Hz.
+- **Noise**: Q8 (reverse-biased junction) into Q9, trimmer VR7.
+- **SD noise gate**: Q11; the trigger charges C19 = 27n through D3 and R32 = 120k; noise enters through
+  C23 = 2.2n.
+- **HH**: Q12 turns the trigger into an envelope on C37 = 18n; Q7 amplifies noise with L1 = 45 mH and
+  C35 = 6.8n as collector load (9.1 kHz); out through R52 = 10k and C27 = 2.2n. Specification: 50 ms.
+- **Accent**: FET Q3 (2SK30A) with VR4 = 500k raises the gain on accented steps.
+- **Output**: VR2 = 10k volume, Q4 with TONE VR1 = 1M and C10 = 1.8n in its feedback.
+
+### 4.3 ST-305 voices
+
+| Voice | Board evidence | Model | Fitted values |
+|---|---|---|---|
+| BD | jack 1 column: two transistors, four white and four red film capacitors, multi-turn trimmer | DR-55 BD (B) | network capacitors ~47n for 85 Hz (C) |
+| LT | jack 2 column: one transistor, electrolytic, film capacitors, trimmer | DR-55 SD cell (B) | ~18n for 127 Hz (C) |
+| HT | jack 3 column: same | DR-55 SD cell (B) | ~12n for 174 Hz (C) |
+| SD | jack 4 column: same, plus noise | DR-55 SD cell and noise gate (C) | ~8.2n for 247 Hz (C) |
+| CH, OH | TC4584BP with six film capacitors and a resistor row; row of green capacitors; centre coil | six oscillators into the DR-55 HH stage (B) | envelope capacitor 18n (CH), ~68n (OH) (C) |
+| CY | second coil under the CY jack | same source, own filter and long envelope (C) | open |
+
+The fitted capacitor values scale the DR-55 values by frequency (f is proportional to 1/C with the resistors
+unchanged). They are estimates until a capacitor marking can be read.
+
+## 5. Accent, mix, tone, outputs
+
+- Each voice: generator, separate-output jack, level slider, mix (A). A plug in the jack takes the voice out
+  of the mix and bypasses the slider.
+- Accent (C): acts on all voices; amount set by the ACC slider; FET as in the DR-55.
+- Mix and tone (B): TA75558P dual op-amp; TONE with a 15 nF film capacitor (marked 153K 50). Treble cut on
+  the mix: the snare has 78% of its energy below 1 kHz at soft and 36% at hard.
+
+## 6. Parts read from the board (A)
+
+TC5501P x2, TC4520BP, TC4011UBP, TC4584BP x2, TA75558P, 2SC1815 (many), 2SK30A, two coils, one multi-turn and
+five single-turn trimmers, six 1/4 inch output jacks plus OUT PUT and FOOT SW., three mini jacks, three slide
+switches, two rotary switches, START and STOP key switches, CLEAR push button, LED. Resistors read so far:
+470k (yellow violet yellow) at the memories. Capacitor read so far: 15 nF at TONE.
+
+## 7. Schematic
+
+`hardware/kicad/stixmaster.kicad_sch` (KiCad 7 format), written by `tools/kicad_gen.pl`; edit the script, not
+the file. Values without a mark are DR-55 values; values with `~` are fitted.
+
+| Sheet | Content | State |
+|---|---|---|
+| 1 | Sound generators: BD, LT, HT, SD body, metal source, CH, OH, CY | drawn, not yet opened in KiCad |
+| 2 | Noise, snare noise gate, accent, sliders and jacks, mix, tone, output | to do |
+| 3 | Sequencer: memories, counter, clock, start/stop, fill-in, triggers | to do |
+
+## 8. Method
+
+Photos were enlarged tile by tile; the solder side was mirrored to lie over the component side. Recordings
+were analysed for pitch (zero crossings), decay (2 ms RMS envelope) and spectrum (15 Hz steps, 3 to 13 kHz).
+
+## 9. Open
+
+1. Trace each jack column on both board sides to confirm the cell topology part by part.
+2. Trace the logic area: which memory holds which tracks, what the second TC4584BP does.
+3. Read more resistor and capacitor values from the close-ups.
+4. Transcribe and double-check the five factory rhythms from the French manual.
+5. Cymbal: needs its recordings (damaged in the archive).
+6. Sheets 2 and 3 of the schematic.
+7. Open the schematic in KiCad to verify it loads and passes the electrical rules check (KiCad is not on the build PC).
