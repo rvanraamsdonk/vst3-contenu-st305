@@ -171,6 +171,19 @@ five single-turn trimmers, six 1/4 inch output jacks plus OUT PUT and FOOT SW., 
 switches, two rotary switches, START and STOP key switches, CLEAR push button, LED. Resistors read so far:
 470k (yellow violet yellow) at the memories. Capacitor read so far: 15 nF at TONE.
 
+### 6.1 Board observations
+
+- Single-sided board, ground as wide copper areas with the signal tracks isolated between them.
+- A bundle of eight parallel tracks runs from the logic area to the voice area (photo 171100): the eight
+  track outputs of the two memories, one trigger line per voice plus accent (B).
+- This unit has been repaired or modified on the solder side: a modern gold electrolytic across the pads at
+  the bass drum corner, a blue electrolytic at the battery-lead corner, and a green wire linking pads at
+  three jacks to a point near the board centre. None of these are original.
+- Limit of the photos: the solder-side overview is 1484 pixels for the whole board (about 0.2 mm per pixel)
+  and the close-ups are oblique views of corners. Tracks can be followed in bundles, but not reliably pad to
+  pad, and most resistor bands under the jacks cannot be read. A pad-to-pad netlist needs straight-on photos
+  of each board quarter, both sides, at roughly 3000 pixels or more per quarter.
+
 ## 7. Schematic
 
 `hardware/kicad/stixmaster.kicad_sch` (KiCad 7 format), written by `tools/kicad_gen.pl`; edit the script, not
@@ -189,9 +202,11 @@ were analysed for pitch (zero crossings), decay (2 ms RMS envelope) and spectrum
 
 ## 9. Open
 
-1. Trace each jack column on both board sides to confirm the cell topology part by part.
-2. Trace the logic area: which memory holds which tracks, what the second TC4584BP does.
-3. Read more resistor and capacitor values from the close-ups.
+1. Pad-to-pad trace of the jack columns: not possible from the present photos (section 6.1). Part counts per
+   column agree with the DR-55 cells; with better photos the topology can be confirmed part by part.
+2. Logic area: which memory holds which tracks, what the second TC4584BP does. Same limit; behaviour is fully
+   specified by the manuals, so this affects the schematic only, not the plugin.
+3. Read more resistor and capacitor values where the close-ups allow.
 4. Check the transcribed factory rhythms (section 3.1) against the staff notation beside each grid.
 5. Cymbal: needs its recordings (damaged in the archive).
 6. Sheets 2 and 3 of the schematic.
