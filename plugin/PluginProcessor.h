@@ -70,7 +70,7 @@ public:
     bool stepAt (int rhythm, int bar, int step, int track) const { return sequencer.memory.get (rhythm, bar, step, track); }
     void setStep (int rhythm, int bar, int step, int track, bool on) { sequencer.memory.set (rhythm, bar, step, track, on); }
     void loadFactory() { stix::loadFactoryRhythms (sequencer.memory); }
-    std::atomic<int> editorWidth { 1000 };
+    std::atomic<int> editorWidth { 1100 };
     std::atomic<bool> showGrid { false };
 
 private:

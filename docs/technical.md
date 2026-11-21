@@ -329,7 +329,14 @@ Code: `plugin/PluginEditor.h/.cpp`, the Contenu kit in `contenu/` (copied from S
 Fonts in `third_party/fonts` (SIL OFL). Check without a host: `ui_snapshot <out.png> [default|grid|settings|about]`
 (configure with `-DSTIXMASTER_BUILD_SNAPSHOT=ON`). Current pictures: `docs/ref/ui-grid.png`, `docs/ref/ui-settings.png`.
 
-- Window drawn at 1000 x 490 (686 with the step grid) and scaled as a whole; Size 75 to 200 percent in the menu.
+- Window drawn at 1100 x 642 (838 with the step grid) and scaled as a whole; Size 75 to 200 percent in the menu.
+- The panel is laid out in the coordinates of the straight-on reference photo: every knob, slider, switch, key,
+  label box, scale and connecting line sits where it does on the unit, with the same colours (blue-grey matte
+  case, off-white print, brown-orange print for WRITE functions). Knobs, slide pots, slide switches, keys, the
+  CLEAR button and the LED are drawn with light from the upper left and their own shadows. The static artwork
+  is rendered once at twice the size. Reference picture: `docs/ref/ui-panel.png`.
+- The two names on the panel (upper left and centre of the front field) are StixMaster lettering in the place
+  and manner of the original names, not copies of the original logotypes.
 - Panel: the unit's two decks. Upper: name, seven sliders with their 0 to 10 scales, TEMPO 1 to 20, DOWN BEAT
   LED. Lower: RHYTHM SELECTION, VOLUME, TONE, SOUND, CLEAR, the FILL-IN, VARIATION and MODE slide switches,
   START and STOP keys with NOTE and REST above them. White legends for PLAY, orange for what works in WRITE.

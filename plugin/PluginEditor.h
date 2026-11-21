@@ -12,7 +12,8 @@ public:
                            float startAngle, float endAngle, juce::Slider&) override;
     void drawLinearSlider (juce::Graphics&, int x, int y, int width, int height, float sliderPos,
                            float minPos, float maxPos, juce::Slider::SliderStyle, juce::Slider&) override;
-    int getSliderThumbRadius (juce::Slider&) override { return 9; }
+    static constexpr int thumb = 21;
+    int getSliderThumbRadius (juce::Slider&) override { return thumb; }
 };
 
 class StixMasterEditor : public juce::AudioProcessorEditor
@@ -22,7 +23,7 @@ public:
     ~StixMasterEditor() override;
     void resized() override;
 
-    static constexpr int baseWidth = 1000, barHeight = 40, panelHeight = 450, gridHeight = 196;
+    static constexpr int baseWidth = 1100, barHeight = 40, panelHeight = 602, gridHeight = 196;
 
 private:
     class Panel;
