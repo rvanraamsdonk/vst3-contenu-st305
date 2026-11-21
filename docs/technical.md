@@ -115,6 +115,10 @@ TONE about 17 (towards hard); FILL-IN 4; VARIATION A; MODE PLAY. This gives one 
 tempo scale: 12.5 on the dial is 112.5 bpm. It also fixes the mix balance and tone of the recordings, so the
 plugin at these settings must match them.
 
+Second recording (`docs/ref/panel-settings-group-a-b.png`): identical sliders, tempo, volume and tone;
+VARIATION in its lowest position (FILL-IN), FILL-IN switch in its top position (4). The DOWN BEAT LED is
+lit in the frame.
+
 - 16-step positions with FILL-IN: 128 steps recorded, bars 1 to 3 identical, bar 4 different (tom and snare
   rolls), then the cycle repeats. This confirms A, A, A, B.
 - Positions 7 and 8 run at the same step clock with 12 steps per bar (bar 1.6 s against 2.13 s): 96 and 48
