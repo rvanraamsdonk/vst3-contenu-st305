@@ -40,6 +40,7 @@ APVTS::ParameterLayout StixMasterProcessor::layout()
     l.add (std::make_unique<F> (id (ids::tuneLT), "Low tom tuning", juce::NormalisableRange<float> (120.0f, 155.0f, 0.1f), 138.0f));
     l.add (std::make_unique<F> (id (ids::tuneHT), "High tom tuning", juce::NormalisableRange<float> (165.0f, 195.0f, 0.1f), 180.0f));
     l.add (std::make_unique<C> (id (ids::twelveStep), "12-step bars", juce::StringArray { "3/4 bars, as the unit", "Triplets in 4/4" }, 0));
+    l.add (std::make_unique<F> (id (ids::ageing), "Unit ageing", juce::NormalisableRange<float> (0.0f, 10.0f, 0.01f), 0.0f));
     l.add (std::make_unique<F> (id (ids::accentVelocity), "Accent velocity", juce::NormalisableRange<float> (1.0f, 127.0f, 1.0f), 100.0f));
     return l;
 }
@@ -69,6 +70,7 @@ void StixMasterProcessor::readPanel()
     mix.panel.tone = value (ids::tone);
     voices.settings.ltHz = value (ids::tuneLT);
     voices.settings.htHz = value (ids::tuneHT);
+    voices.settings.ageing = value (ids::ageing) * 0.1;
     voices.apply();
     sequencer.rhythm = (int) value (ids::rhythm);
     sequencer.variation = (Variation) (int) value (ids::variation);
@@ -203,6 +205,7 @@ void StixMasterProcessor::getStateInformation (juce::MemoryBlock& dest)
     auto state = apvts.copyState();
     state.setProperty ("editorWidth", editorWidth.load(), nullptr);
     state.setProperty ("showGrid", showGrid.load(), nullptr);
+    state.setProperty ("patternSet", currentPatternSet, nullptr);
     const auto bytes = sequencer.memory.save();
     state.setProperty ("memory", juce::MemoryBlock (bytes.data(), bytes.size()).toBase64Encoding(), nullptr);
     // START/STOP is not part of the project: a project never opens already running
@@ -222,6 +225,7 @@ void StixMasterProcessor::setStateInformation (const void* data, int size)
             sequencer.memory.restore (static_cast<const uint8_t*> (mem.getData()));
         editorWidth.store (juce::jlimit (600, 2200, (int) state.getProperty ("editorWidth", 880)));
         showGrid.store ((bool) state.getProperty ("showGrid", false));
+        currentPatternSet = state.getProperty ("patternSet", "Factory").toString();
         apvts.replaceState (state);
         if (auto* p = apvts.getParameter (ids::run); p != nullptr && p->getValue() > 0.5f) p->setValueNotifyingHost (0.0f);
     }
@@ -230,3 +234,77 @@ void StixMasterProcessor::setStateInformation (const void* data, int size)
 juce::AudioProcessorEditor* StixMasterProcessor::createEditor() { return new StixMasterEditor (*this); }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new StixMasterProcessor(); }
+
+// ---- pattern sets ----------------------------------------------------------------------------------------------
+juce::File StixMasterProcessor::patternFolder()
+{
+    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("StixMaster").getChildFile ("Patterns");
+}
+
+juce::StringArray StixMasterProcessor::patternSetNames() const
+{
+    juce::StringArray names { "Factory", "Empty" }, user;
+    for (const auto& f : patternFolder().findChildFiles (juce::File::findFiles, false, "*.stixpatterns"))
+        user.add (f.getFileNameWithoutExtension());
+    user.sortNatural();
+    names.addArray (user);
+    return names;
+}
+
+bool StixMasterProcessor::loadPatternSet (const juce::String& name)
+{
+    if (name == "Factory") { checkpoint(); loadFactory(); return true; }
+    if (name == "Empty") { checkpoint(); sequencer.memory.clearAll(); currentPatternSet = name; return true; }
+    const auto xml = juce::parseXML (patternFolder().getChildFile (name + ".stixpatterns"));
+    juce::MemoryBlock mem;
+    if (xml == nullptr || ! mem.fromBase64Encoding (xml->getStringAttribute ("memory")) || mem.getSize() != (size_t) Memory::size) return false;
+    checkpoint();
+    sequencer.memory.restore (static_cast<const uint8_t*> (mem.getData()));
+    currentPatternSet = name;
+    return true;
+}
+
+bool StixMasterProcessor::savePatternSet (const juce::String& name)
+{
+    const auto safe = juce::File::createLegalFileName (name.trim());
+    if (safe.isEmpty() || isBuiltIn (safe) || ! patternFolder().createDirectory()) return false;
+    juce::XmlElement xml ("StixMasterPatterns");
+    xml.setAttribute ("version", 1);
+    const auto bytes = sequencer.memory.save();
+    xml.setAttribute ("memory", juce::MemoryBlock (bytes.data(), bytes.size()).toBase64Encoding());
+    if (! xml.writeTo (patternFolder().getChildFile (safe + ".stixpatterns"))) return false;
+    currentPatternSet = safe;
+    return true;
+}
+
+bool StixMasterProcessor::deletePatternSet (const juce::String& name)
+{
+    if (isBuiltIn (name)) return false;
+    return patternFolder().getChildFile (name + ".stixpatterns").deleteFile();
+}
+
+// ---- undo --------------------------------------------------------------------------------------------------------
+void StixMasterProcessor::checkpoint()
+{
+    undoList.push_back (sequencer.memory.save());
+    if (undoList.size() > 200) undoList.erase (undoList.begin());
+    redoList.clear();
+}
+
+bool StixMasterProcessor::undo()
+{
+    if (undoList.empty()) return false;
+    redoList.push_back (sequencer.memory.save());
+    sequencer.memory.restore (undoList.back().data());
+    undoList.pop_back();
+    return true;
+}
+
+bool StixMasterProcessor::redo()
+{
+    if (redoList.empty()) return false;
+    undoList.push_back (sequencer.memory.save());
+    sequencer.memory.restore (redoList.back().data());
+    redoList.pop_back();
+    return true;
+}

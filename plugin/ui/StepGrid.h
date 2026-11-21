@@ -78,7 +78,8 @@ public:
         }
     }
 
-    void mouseDown (const juce::MouseEvent& e) override { paintTo = -1; touch (e); }
+    void mouseDown (const juce::MouseEvent& e) override { processor.checkpoint(); paintTo = -1; touch (e); if (onEdited) onEdited(); }
+    std::function<void()> onEdited;
     void mouseDrag (const juce::MouseEvent& e) override { touch (e); }   // drag to write or clear a run of steps
 
 private:

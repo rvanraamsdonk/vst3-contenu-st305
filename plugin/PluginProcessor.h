@@ -31,6 +31,7 @@ namespace ids
     inline constexpr const char* tuneHT = "tuneHT";         // Hz
     inline constexpr const char* accentVelocity = "accentVelocity";
     inline constexpr const char* twelveStep = "twelveStep";   // 12-step rhythms: 3/4 bars as the unit, or triplets in 4/4
+    inline constexpr const char* ageing = "ageing";           // 0 (as measured) to 10: component drift of an older unit
 }
 
 class StixMasterProcessor : public juce::AudioProcessor
@@ -70,12 +71,31 @@ public:
     int ledBar() const { return shownBar.load(); }
     bool stepAt (int rhythm, int bar, int step, int track) const { return sequencer.memory.get (rhythm, bar, step, track); }
     void setStep (int rhythm, int bar, int step, int track, bool on) { sequencer.memory.set (rhythm, bar, step, track, on); }
-    void loadFactory() { stix::loadFactoryRhythms (sequencer.memory); }
+    void loadFactory() { stix::loadFactoryRhythms (sequencer.memory); currentPatternSet = "Factory"; }
+
+    // ---- pattern sets (all eight rhythms, both bars) and one undo list for pattern edits; message thread only ----
+    static juce::File patternFolder();                   // %APPDATA%\StixMaster\Patterns, files *.stixpatterns
+    juce::StringArray patternSetNames() const;           // "Factory", "Empty", then your sets
+    bool loadPatternSet (const juce::String& name);      // undoable
+    bool savePatternSet (const juce::String& name);
+    bool deletePatternSet (const juce::String& name);
+    static bool isBuiltIn (const juce::String& name) { return name == "Factory" || name == "Empty"; }
+    juce::String currentPatternSet { "Factory" };
+
+    void checkpoint();                                   // call before every pattern edit: one step on the undo list
+    bool undo();
+    bool redo();
+    bool canUndo() const { return ! undoList.empty(); }
+    bool canRedo() const { return ! redoList.empty(); }
     std::atomic<int> editorWidth { 880 };      // 80 percent: the size the panel opens at
     std::atomic<bool> showGrid { false };
     std::atomic<int> midiActivity { 0 };      // set on incoming MIDI, counted down by the editor (the MIDI LED)
     std::atomic<int> transport { 0 };          // 0 stopped, 1 free run, 2 following the host, 3 write mode
     std::atomic<float> shownBpm { 112.5f };
+
+private:
+    std::vector<std::array<uint8_t, stix::Memory::size>> undoList, redoList;
+public:
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();

@@ -47,6 +47,21 @@ int main()
         check (b.apvts.getRawParameterValue (ids::run)->load() < 0.5f, "state: a project never opens running");
     }
 
+    {   // Undo and pattern sets.
+        StixMasterProcessor p;
+        p.checkpoint(); p.setStep (4, 0, 3, stix::CY, true);
+        p.checkpoint(); p.setStep (4, 0, 5, stix::CY, true);
+        check (p.undo() && ! p.stepAt (4, 0, 5, stix::CY) && p.stepAt (4, 0, 3, stix::CY), "undo: last edit undone, the one before kept");
+        check (p.redo() && p.stepAt (4, 0, 5, stix::CY), "redo: edit back");
+        const juce::String name = "plugin-test-" + juce::String (juce::Random::getSystemRandom().nextInt (1000000));
+        check (p.savePatternSet (name) && p.patternSetNames().contains (name), "pattern set: saved and listed");
+        check (p.loadPatternSet ("Empty") && ! p.stepAt (0, 0, 0, stix::BD), "pattern set: Empty clears all rhythms");
+        check (p.loadPatternSet (name) && p.stepAt (4, 0, 5, stix::CY) && p.stepAt (0, 0, 0, stix::BD), "pattern set: loads back whole");
+        check (p.undo() && ! p.stepAt (0, 0, 0, stix::BD), "pattern set: loading is undoable");
+        check (p.deletePatternSet (name) && ! p.patternSetNames().contains (name), "pattern set: deleted");
+        check (! p.savePatternSet ("Factory"), "pattern set: built-in names are refused");
+    }
+
     {   // Buses: stereo main with up to six mono outputs; nothing else.
         StixMasterProcessor p;
         auto layout = p.getBusesLayout();

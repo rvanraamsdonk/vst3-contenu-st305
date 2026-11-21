@@ -78,6 +78,14 @@ int main()
     within ("BD peak below the output stage knee", *std::max_element (bd.begin(), bd.end()), 0.2, 1.2);
     within ("BD pitch Hz", pitch (bd, sr, 0.02, 0.08), 82.0, 88.0);
     within ("BD decay to -20 dB ms", decayMs (bd, sr, 20), 66.0, 94.0);
+    {   // Unit ageing at full: the bass drum drifts 3 % flat; at zero nothing changes.
+        Voices aged; aged.settings.ageing = 1.0; aged.prepare (sr);
+        std::array<double, numOutputs> out {};
+        aged.trigger (BD);
+        std::vector<double> s ((size_t) (0.5 * sr));
+        for (auto& x : s) { aged.tick (out); x = out[outBD]; }
+        within ("BD pitch Hz, unit ageing 10", pitch (s, sr, 0.02, 0.08), 81.5, 83.5);
+    }
 
     auto lt = hit (LT, outLT, 0.5);
     within ("LT pitch Hz", pitch (lt, sr, 0.04, 0.12), 127.0, 151.0);

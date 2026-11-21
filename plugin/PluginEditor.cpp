@@ -134,32 +134,68 @@ contenu::brand::Product stixMasterProduct()
 class StixMasterEditor::Panel : public juce::Component, private juce::Timer
 {
 public:
-    Panel (StixMasterProcessor& p)
+    Panel (StixMasterProcessor& p, juce::LookAndFeel& look)
         : processor (p), grid (p), sheet (p),
-          fillIn (*p.apvts.getParameter (ids::fillIn), 3), variation (*p.apvts.getParameter (ids::variation), 4), mode (*p.apvts.getParameter (ids::mode), 2)
+          fillIn (*p.apvts.getParameter (ids::fillIn), 3), variation (*p.apvts.getParameter (ids::variation), 4), mode (*p.apvts.getParameter (ids::mode), 2),
+          dialogLook (look)
     {
         static const char* const levelIds[7] = { ids::levelBD, ids::levelLT, ids::levelHT, ids::levelSD, ids::levelHH, ids::levelCY, ids::levelACC };
-        for (int i = 0; i < 7; ++i) attach (faders[i], levelIds[i], juce::Slider::LinearVertical, 0.0f, 0.0f);
+        static const char* const levelNames[7] = { "Bass drum level", "Low tom level", "High tom level", "Snare level", "Hi-hat level (closed and open)", "Cymbal level", "Accent amount" };
+        for (int i = 0; i < 7; ++i) { attach (faders[i], levelIds[i], juce::Slider::LinearVertical, 0.0f, 0.0f); describe (faders[i], levelNames[i]); }
         attach (tempo, ids::tempo, juce::Slider::RotaryHorizontalVerticalDrag, 205.0f, 515.0f);
         attach (volume, ids::volume, juce::Slider::RotaryHorizontalVerticalDrag, 240.0f, 510.0f);
         attach (tone, ids::tone, juce::Slider::RotaryHorizontalVerticalDrag, 209.0f, 511.0f);
         attach (rhythm, ids::rhythm, juce::Slider::RotaryHorizontalVerticalDrag, 360.0f, 570.0f);
         attach (sound, ids::sound, juce::Slider::RotaryHorizontalVerticalDrag, 255.0f, 465.0f);
+        describe (tempo, "Tempo, when not following the host");
+        describe (volume, "Volume");
+        describe (tone, "Tone: soft to hard");
+        describe (rhythm, "Rhythm 1 to 8 (7 and 8 have 12 steps)");
+        describe (sound, "Sound to write with NOTE and REST");
         for (auto* s : { &rhythm, &sound }) s->setMouseDragSensitivity (120);
         rhythm.onValueChange = [this] { grid.repaint(); };
 
-        for (auto* c : std::initializer_list<juce::Component*> { &fillIn, &variation, &mode, &start, &stop, &clear, &gridKey, &cogKey, &menuKey, &grid })
+        for (auto* c : std::initializer_list<juce::Component*> { &fillIn, &variation, &mode, &start, &stop, &clear, &gridKey, &cogKey, &menuKey, &grid,
+                                                                 &undoKey, &redoKey, &prevKey, &nextKey, &saveKey, &patternName })
             addAndMakeVisible (c);
         addChildComponent (sheet);
 
-        start.onClick = [this] { if (writing()) processor.pressKey (true); else setRun (true); };
-        stop.onClick = [this] { if (writing()) processor.pressKey (false); else setRun (false); };
-        clear.onClick = [this] { processor.pressClear(); grid.repaint(); };
+        fillIn.setTooltip ("Fill-in: bar B every 4, 8 or 16 bars");
+        variation.setTooltip ("Variation: A, B, A then B, or fill-in");
+        mode.setTooltip ("Play, or write a rhythm step by step");
+        start.setTooltip ("START. In WRITE mode: a note on this step");
+        stop.setTooltip ("STOP. In WRITE mode: a rest on this step");
+        clear.setTooltip ("CLEAR the bar being written (WRITE mode)");
+        undoKey.setTooltip ("Undo pattern edit (Ctrl+Z)");
+        redoKey.setTooltip ("Redo pattern edit (Ctrl+Y)");
+        prevKey.setTooltip ("Previous pattern set");
+        nextKey.setTooltip ("Next pattern set");
+        saveKey.setTooltip ("Save all eight rhythms as a pattern set");
+        patternName.setTooltip ("Pattern sets");
+        gridKey.setTooltip ("Step grid");
+        cogKey.setTooltip ("Settings");
+        menuKey.setTooltip ("Menu");
+
+        start.onClick = [this] { if (writing()) { processor.checkpoint(); processor.pressKey (true); } else setRun (true); };
+        stop.onClick = [this] { if (writing()) { processor.checkpoint(); processor.pressKey (false); } else setRun (false); };
+        clear.onClick = [this]
+        {
+            if (! writing()) { showHint ("CLEAR WORKS IN WRITE MODE"); return; }
+            processor.checkpoint(); processor.pressClear(); grid.repaint();
+        };
         gridKey.onClick = [this] { if (onToggleGrid) onToggleGrid(); };
         cogKey.onClick = [this] { cogKey.setLit (! cogKey.isLit()); sheet.setVisible (cogKey.isLit()); sheet.toFront (false); };
         menuKey.onClick = [this] { if (onMenu) onMenu (menuKey); };
-        sheet.onChanged = [this] { grid.repaint(); };
+        undoKey.onClick = [this] { if (processor.undo()) changed(); };
+        redoKey.onClick = [this] { if (processor.redo()) changed(); };
+        prevKey.onClick = [this] { stepPatternSet (-1); };
+        nextKey.onClick = [this] { stepPatternSet (1); };
+        saveKey.onClick = [this] { promptSave(); };
+        patternName.onClick = [this] { showPatternMenu(); };
+        grid.onEdited = [this] { changed(); };
+        sheet.onRestore = [this] { confirmRestore(); };
 
+        setWantsKeyboardFocus (true);
         setSize (StixMasterEditor::baseWidth, topBar + StixMasterEditor::panelHeight + StixMasterEditor::gridHeight);
         timerCallback();
         startTimerHz (30);
@@ -168,6 +204,17 @@ public:
     std::function<void()> onToggleGrid;
     std::function<void (juce::Component&)> onMenu;
     void setGridShown (bool shown) { grid.setVisible (shown); gridKey.setLit (shown); }
+
+    // Ctrl+Z undoes a pattern edit, Ctrl+Y or Ctrl+Shift+Z redoes it.
+    bool keyPressed (const juce::KeyPress& key) override
+    {
+        const auto mods = key.getModifiers();
+        if (! mods.isCommandDown()) return false;
+        const int k = key.getKeyCode();
+        if ((k == 'Z' && ! mods.isShiftDown()) || k == 'z') { if (processor.undo()) changed(); return true; }
+        if (k == 'Y' || k == 'y' || (k == 'Z' && mods.isShiftDown())) { if (processor.redo()) changed(); return true; }
+        return false;
+    }
 
     void resized() override
     {
@@ -185,6 +232,13 @@ public:
         mode.setBounds (box (814.3f, 291.7f, 21.4f, 41.6f));
         start.setBounds (box (686.0f, 379.3f, 66.7f, 65.7f).expanded (4));
         stop.setBounds (box (770.7f, 379.3f, 66.7f, 65.7f).expanded (4));
+        // top bar, left to right after the badge and the MIDI LED: undo, redo, pattern set, readout ... grid, cog, menu
+        undoKey.setBounds (238, 8, 30, 24);
+        redoKey.setBounds (270, 8, 30, 24);
+        prevKey.setBounds (312, 8, 24, 24);
+        patternName.setBounds (338, 4, 140, 32);
+        nextKey.setBounds (480, 8, 24, 24);
+        saveKey.setBounds (508, 8, 44, 24);
         menuKey.setBounds (StixMasterEditor::baseWidth - 40, 9, 28, 22);     // top right
         cogKey.setBounds (StixMasterEditor::baseWidth - 82, 8, 30, 24);
         gridKey.setBounds (StixMasterEditor::baseWidth - 152, 8, 62, 24);
@@ -206,7 +260,7 @@ public:
             g.fillEllipse (juce::Rectangle<float> (7.0f, 7.0f).withCentre (c));
         }
         g.setColour (cn::accent);
-        g.setFont (uiFont (13.0f, Face::mono));
+        g.setFont (uiFont (12.0f, Face::mono));
         g.drawText (readout, lcd.reduced (12.0f, 0.0f), juce::Justification::centredLeft);
         g.setColour (cn::muted);
         g.drawText (readoutRight, lcd.reduced (12.0f, 0.0f), juce::Justification::centredRight);
@@ -247,7 +301,7 @@ public:
 
 private:
     using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
-    static juce::Rectangle<float> lcdArea() { return { 244.0f, 6.0f, (float) StixMasterEditor::baseWidth - 244.0f - 252.0f, 28.0f }; }
+    static juce::Rectangle<float> lcdArea() { return { 560.0f, 6.0f, (float) StixMasterEditor::baseWidth - 560.0f - 252.0f, 28.0f }; }
     // LEDs beside the three slide switches: 0 FILL-IN, 1 VARIATION, 2 MODE (photo coordinates).
     static int switchPositions (int sw) { return sw == 0 ? 3 : sw == 1 ? 4 : 2; }
     static float switchLedX (int sw) { return sw == 0 ? 714.5f : sw == 1 ? 777.5f : 841.5f; }
@@ -260,6 +314,88 @@ private:
     bool writing() const { return (int) processor.apvts.getRawParameterValue (ids::mode)->load() == 1; }
     void setRun (bool on) { if (auto* p = processor.apvts.getParameter (ids::run)) p->setValueNotifyingHost (on ? 1.0f : 0.0f); }
 
+    // Name for screen readers and hosts, a tooltip, and double-click back to the default.
+    void describe (juce::Slider& s, const juce::String& name)
+    {
+        s.setTitle (name);
+        s.setTooltip (name);
+    }
+
+    void changed()
+    {
+        grid.repaint();
+        timerCallback();
+    }
+
+    void showHint (const juce::String& text)
+    {
+        hint = text;
+        hintUntil = juce::Time::getMillisecondCounter() + 2500;
+        timerCallback();
+    }
+
+    void stepPatternSet (int direction)
+    {
+        const auto names = processor.patternSetNames();
+        const int at = names.indexOf (processor.currentPatternSet);
+        const int next = ((at < 0 ? 0 : at) + direction + names.size()) % names.size();
+        if (processor.loadPatternSet (names[next])) changed();
+    }
+
+    void showPatternMenu()
+    {
+        juce::PopupMenu menu;
+        menu.setLookAndFeel (&dialogLook);
+        const auto names = processor.patternSetNames();
+        for (const auto& n : names)
+            menu.addItem (n, true, n == processor.currentPatternSet, [this, n] { if (processor.loadPatternSet (n)) changed(); });
+        menu.addSeparator();
+        menu.addItem ("Save as...", [this] { promptSave(); });
+        const auto current = processor.currentPatternSet;
+        menu.addItem ("Delete \"" + current + "\"...", ! StixMasterProcessor::isBuiltIn (current) && names.contains (current), false, [this, current]
+        {
+            juce::Component::SafePointer<Panel> safe (this);
+            juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon, "Delete pattern set",
+                                                "Delete the pattern set \"" + current + "\"? The rhythms now in StixMaster stay as they are.",
+                                                "Delete", "Cancel", this,
+                                                juce::ModalCallbackFunction::create ([safe, current] (int ok)
+            {
+                if (ok == 1 && safe != nullptr && safe->processor.deletePatternSet (current)) { safe->processor.currentPatternSet = "Factory"; safe->changed(); }
+            }));
+        });
+        menu.addItem ("Open the pattern sets folder", [] { StixMasterProcessor::patternFolder().createDirectory(); StixMasterProcessor::patternFolder().revealToUser(); });
+        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&patternName));
+    }
+
+    void promptSave()
+    {
+        auto* box = new juce::AlertWindow ("Save pattern set", "Name for these eight rhythms:", juce::MessageBoxIconType::NoIcon, this);
+        box->setLookAndFeel (&dialogLook);
+        const auto current = processor.currentPatternSet;
+        box->addTextEditor ("name", StixMasterProcessor::isBuiltIn (current) ? juce::String ("My rhythms") : current);
+        box->addButton ("Save", 1, juce::KeyPress (juce::KeyPress::returnKey));
+        box->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+        juce::Component::SafePointer<Panel> safe (this);
+        box->enterModalState (true, juce::ModalCallbackFunction::create ([safe, box] (int result)
+        {
+            if (result != 1 || safe == nullptr) return;
+            if (safe->processor.savePatternSet (box->getTextEditorContents ("name"))) safe->changed();
+            else safe->showHint ("NOT SAVED: CHOOSE ANOTHER NAME");
+        }), true);
+    }
+
+    void confirmRestore()
+    {
+        juce::Component::SafePointer<Panel> safe (this);
+        juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon, "Restore the factory rhythms",
+                                            "This replaces all eight rhythms with the five printed factory rhythms. You can undo it with Ctrl+Z.",
+                                            "Restore", "Cancel", this,
+                                            juce::ModalCallbackFunction::create ([safe] (int ok)
+        {
+            if (ok == 1 && safe != nullptr) { safe->processor.checkpoint(); safe->processor.loadFactory(); safe->changed(); }
+        }));
+    }
+
     void knob (juce::Slider& s, float cx, float cy, float skirtRadius)
     {
         const int half = juce::roundToInt (skirtRadius * K) + 6 + juce::roundToInt (skirtRadius * K * 0.3f);
@@ -271,6 +407,7 @@ private:
     {
         s.setSliderStyle (style);
         s.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+        if (auto* param = processor.apvts.getParameter (id)) s.setDoubleClickReturnValue (true, param->convertFrom0to1 (param->getDefaultValue()));
         if (style != juce::Slider::LinearVertical) s.setRotaryParameters (startDeg * pi_f / 180.0f, endDeg * pi_f / 180.0f, true);
         addAndMakeVisible (s);
         attachments.add (new SliderAttachment (processor.apvts, id, s));
@@ -556,13 +693,16 @@ private:
         const auto& v = processor.apvts;
         const int r = (int) v.getRawParameterValue (ids::rhythm)->load(), n = stepsPerBar (r);
         static const char* const vars[4] = { "A", "B", "AB", "FILL-IN" };
-        juce::String text = "RHYTHM " + juce::String (r + 1) + "  " + vars[(int) v.getRawParameterValue (ids::variation)->load()];
+        juce::String text = "RHYTHM " + juce::String (r + 1) + " " + vars[(int) v.getRawParameterValue (ids::variation)->load()];
         if (writing()) text = "WRITE " + juce::String (r + 1) + (processor.ledBar() == 0 ? " A" : " B");
-        if (step >= 0) text += "  STEP " + juce::String (step + 1).paddedLeft ('0', 2) + "/" + juce::String (n);
+        if (step >= 0) text += " " + juce::String (step + 1).paddedLeft ('0', 2) + "/" + juce::String (n);
+        if (juce::Time::getMillisecondCounter() < hintUntil) text = hint;
         // where the clock comes from, and the tempo it runs at
         const int transport = processor.transport.load();
         const juce::String bpm = juce::String (processor.shownBpm.load(), 1) + " BPM";
-        const juce::String right = transport == 2 ? "HOST  " + bpm : transport == 1 ? "FREE RUN  " + bpm : transport == 3 ? "WRITE" : "STOPPED  " + bpm;
+        const juce::String right = transport == 2 ? "HOST " + bpm : transport == 1 ? "FREE " + bpm : transport == 3 ? juce::String() : "STOP " + bpm;
+        undoKey.setActive (processor.canUndo()); redoKey.setActive (processor.canRedo());
+        patternName.setName (processor.currentPatternSet);
         float midi = midiLevel * 0.75f;
         if (processor.midiActivity.load() > 0) { --processor.midiActivity; midi = 1.0f; }
         if (std::abs (next - ledLevel) > 0.01f || std::abs (midi - midiLevel) > 0.01f || text != readout || right != readoutRight)
@@ -584,6 +724,12 @@ private:
     SlideSwitch fillIn, variation, mode;
     PanelKey start { false }, stop { false }, clear { true };
     TopKey gridKey { TopKey::plain, "GRID" }, cogKey { TopKey::gear }, menuKey { TopKey::menu };
+    TopKey undoKey { TopKey::undo }, redoKey { TopKey::redo }, prevKey { TopKey::previous }, nextKey { TopKey::next }, saveKey { TopKey::word, "SAVE" };
+    PatternName patternName;
+    juce::LookAndFeel& dialogLook;
+    juce::TooltipWindow tooltips { this, 700 };
+    juce::String hint;
+    juce::uint32 hintUntil = 0;
     float midiLevel = 0.0f;
     juce::Image background;
     float ledLevel = 0.0f;
@@ -598,7 +744,7 @@ StixMasterEditor::StixMasterEditor (StixMasterProcessor& p)
     : AudioProcessorEditor (p), processor (p), appWindow (*this, stixMasterProduct())
 {
     setLookAndFeel (&lookAndFeel);
-    panel = std::make_unique<Panel> (p);
+    panel = std::make_unique<Panel> (p, brandLook);
     panel->onToggleGrid = [this] { processor.showGrid.store (! processor.showGrid.load()); applyLayout(); };
     panel->onMenu = [this] (juce::Component& target) { showMenu (target); };
     addAndMakeVisible (*panel);

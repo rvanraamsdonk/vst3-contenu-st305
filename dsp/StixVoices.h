@@ -85,6 +85,7 @@ struct MetalSource
     std::array<double, 6> freq { 511.0, 539.0, 622.0, 637.0, 777.5, 888.0 };
     double duty = 0.5;     // Schmitt oscillators are not exactly symmetrical, so even harmonics are present too
     double spread = 1.0;   // scales all six: unit-to-unit tolerance
+    std::array<double, 6> detune { 1, 1, 1, 1, 1, 1 };   // each oscillator's own drift (unit ageing)
 
     void prepare (double sampleRate) { sr = sampleRate; for (int i = 0; i < 6; ++i) phase[i] = 0.137 * (i + 1); }
 
@@ -93,7 +94,7 @@ struct MetalSource
         double sum = 0.0;
         for (int i = 0; i < 6; ++i)
         {
-            const double dt = freq[i] * spread / sr;
+            const double dt = freq[(size_t) i] * spread * detune[(size_t) i] / sr;
             double p = phase[i] + dt;
             if (p >= 1.0) p -= 1.0;
             phase[i] = p;
@@ -127,6 +128,7 @@ struct VoiceSettings
     double hatHz = 8800.0, hatQ = 1.6, hatHighPassHz = 7600.0, chSeconds = 0.0226, ohSeconds = 0.135;
     double cyHz = 9600.0, cyQ = 1.8, cyHighPassHz = 8500.0, cySeconds = 0.236;
     double metalSpread = 1.0;
+    double ageing = 0.0;      // 0 = the unit as measured; 1 = components drifted as in a worn, older unit
     double sdLevel = 0.7, metalLevel = 0.18;   // voice balance against the bass drum, from the recordings (technical.md, calibration)
     bool closedChokesOpen = false;   // not established from the sources; off = two independent stages as on the board
 };
@@ -152,11 +154,16 @@ public:
     void apply()
     {
         const auto& s = settings;
-        bd.freq = s.bdHz; bd.ringSeconds = s.bdRing; bd.sweep = s.bdSweep;
-        lt.freq = s.ltHz; lt.ringSeconds = s.ltRing; lt.sweep = s.ltSweep;
-        ht.freq = s.htHz; ht.ringSeconds = s.htRing; ht.sweep = s.htSweep;
-        sd.freq = s.sdHz; sd.ringSeconds = s.sdRing; sd.sweep = s.sdSweep;
-        sdNoise.seconds = s.sdNoiseSeconds; ch.seconds = s.chSeconds; oh.seconds = s.ohSeconds; cy.seconds = s.cySeconds;
+        // Ageing: capacitors and resistors drift by a few percent, each its own way (fixed offsets, so it always sounds the same).
+        const double a = std::clamp (s.ageing, 0.0, 1.0);
+        const auto drift = [a] (double amount) { return 1.0 + a * amount; };
+        bd.freq = s.bdHz * drift (-0.03); bd.ringSeconds = s.bdRing * drift (0.12); bd.sweep = s.bdSweep;
+        lt.freq = s.ltHz * drift (0.025); lt.ringSeconds = s.ltRing * drift (-0.08); lt.sweep = s.ltSweep;
+        ht.freq = s.htHz * drift (-0.02); ht.ringSeconds = s.htRing * drift (0.06); ht.sweep = s.htSweep;
+        sd.freq = s.sdHz * drift (0.03); sd.ringSeconds = s.sdRing * drift (-0.05); sd.sweep = s.sdSweep;
+        sdNoise.seconds = s.sdNoiseSeconds * drift (0.10); ch.seconds = s.chSeconds * drift (0.08); oh.seconds = s.ohSeconds * drift (-0.07); cy.seconds = s.cySeconds * drift (0.09);
+        const double osc[6] = { 0.021, -0.013, 0.008, -0.024, 0.017, -0.006 };
+        for (size_t i = 0; i < 6; ++i) metal.detune[i] = drift (osc[i]);
         for (auto* d : { &bd, &lt, &ht, &sd }) d->update();
         for (auto* e : { &sdNoise, &ch, &oh, &cy }) e->update();
         metal.spread = s.metalSpread;

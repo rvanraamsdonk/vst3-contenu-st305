@@ -394,3 +394,19 @@ Fonts in `third_party/fonts` (SIL OFL). Check without a host: `ui_snapshot <out.
 - Tests: `engine_tests` (voices, mix, sequencer) and `plugin_tests` (state with patterns, START/STOP not restored,
   bus layouts, host-sync stepping, triplets, MIDI notes, separate outputs), both in ctest. `build.ps1` then runs
   pluginval at strictness 5 when it finds it (`PLUGINVAL` or `tools\pluginval beside the repository folder`); a failure stops the install.
+
+## 16. Product and UX (remediation package 4)
+
+- Top bar, left to right: badge, MIDI LED, UNDO and REDO, pattern sets (arrows, name list, SAVE), readout, maker,
+  GRID, settings cog, menu.
+- One undo list (200 steps) for every pattern edit: grid clicks and drags, NOTE and REST in WRITE mode, CLEAR,
+  restoring the factory rhythms, loading a pattern set. Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes; the keys
+  grey out when there is nothing to undo or redo. Panel controls are host parameters and follow the host's undo.
+- Pattern sets: all eight rhythms, both bars, saved as `%APPDATA%\StixMaster\Patterns\<name>.stixpatterns`.
+  Built in: "Factory" (the five printed rhythms) and "Empty". The name list also saves, deletes and opens the folder.
+  The loaded set's name is saved with the project.
+- Restoring the factory rhythms asks first, and can be undone.
+- Unit ageing (settings, 0 to 10, default 0 = the unit as measured): each part drifts by its own fixed amount, up to
+  3 % in drum tuning, 5 to 12 % in decay times and 0.6 to 2.4 % in each metal oscillator.
+- Every panel control has a name for screen readers and hosts, a tooltip, and double-click back to its default.
+- CLEAR pressed in PLAY mode says "CLEAR WORKS IN WRITE MODE" in the readout.

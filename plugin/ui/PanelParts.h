@@ -6,7 +6,7 @@
 namespace stixui
 {
 // Slide switch: black ribbed handle in a slot (FILL-IN, VARIATION, MODE).
-class SlideSwitch : public juce::Component
+class SlideSwitch : public juce::Component, public juce::SettableTooltipClient
 {
 public:
     SlideSwitch (juce::RangedAudioParameter& p, int numPositions)
@@ -149,14 +149,15 @@ private:
 
 // Keys of the Contenu top bar, as in the other Contenu instruments: a small key with a word, the settings cog,
 // and the menu as three short bars straight on the bar.
-class TopKey : public juce::Component
+class TopKey : public juce::Component, public juce::SettableTooltipClient
 {
 public:
-    enum Kind { plain, menu, gear };
+    enum Kind { plain, menu, gear, word, undo, redo, previous, next };   // word: a key with a word and no LED
     TopKey (Kind k, juce::String t = {}) : kind (k), text (std::move (t)) { setMouseCursor (juce::MouseCursor::PointingHandCursor); }
 
     void setLit (bool on) { if (lit != on) { lit = on; repaint(); } }
     bool isLit() const { return lit; }
+    void setActive (bool on) { if (active != on) { active = on; repaint(); } }   // greyed when there is nothing to do
     std::function<void()> onClick;
 
     void paint (juce::Graphics& g) override
@@ -178,7 +179,27 @@ public:
         g.drawRoundedRectangle (face, 5.0f, 1.0f);
         g.setColour (juce::Colours::white.withAlpha (0.08f));
         g.drawLine (face.getX() + 5.0f, face.getY() + 1.2f, face.getRight() - 5.0f, face.getY() + 1.2f, 1.0f);
-        if (kind == plain)
+        const auto ink = cn::keyText.withAlpha (active ? 1.0f : 0.35f);
+        if (kind == word)
+        {
+            g.setColour (ink);
+            g.setFont (uiFont (10.5f, Face::bold, 0.08f));
+            g.drawText (text, face, juce::Justification::centred);
+        }
+        else if (kind == undo || kind == redo)
+        {
+            g.setColour (ink);
+            const auto area = juce::Rectangle<float> (14.0f, 14.0f).withCentre (face.getCentre());
+            g.strokePath (contenu::deck::iconPath (kind == undo ? contenu::deck::Icon::undo : contenu::deck::Icon::redo, area),
+                          juce::PathStrokeType (1.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        }
+        else if (kind == previous || kind == next)
+        {
+            const auto c = face.getCentre(); const float d = kind == previous ? -1.0f : 1.0f;
+            juce::Path p; p.addTriangle (c.x + d * 4.0f, c.y, c.x - d * 3.0f, c.y - 4.5f, c.x - d * 3.0f, c.y + 4.5f);
+            g.setColour (ink); g.fillPath (p);
+        }
+        else if (kind == plain)
         {
             const auto led = juce::Rectangle<float> (6.0f, 6.0f).withCentre ({ face.getX() + 11.0f, face.getCentreY() });
             if (lit) { g.setColour (cn::accent.withAlpha (0.3f)); g.fillEllipse (led.expanded (3.0f)); }
@@ -208,17 +229,45 @@ public:
         }
     }
 
-    void mouseDown (const juce::MouseEvent&) override { down = true; repaint(); }
+    void mouseDown (const juce::MouseEvent&) override { if (active) { down = true; repaint(); } }
     void mouseUp (const juce::MouseEvent& e) override
     {
-        down = false; repaint();
-        if (getLocalBounds().contains (e.getPosition()) && onClick) onClick();
+        const bool was = down; down = false; repaint();
+        if (was && getLocalBounds().contains (e.getPosition()) && onClick) onClick();
     }
 
 private:
     Kind kind;
     juce::String text;
-    bool lit = false, down = false;
+    bool lit = false, down = false, active = true;
+};
+
+// The name of the loaded pattern set, on a small dark field in the top bar; a click lists the sets.
+class PatternName : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    PatternName() { setMouseCursor (juce::MouseCursor::PointingHandCursor); }
+    void setName (const juce::String& n) { if (n != name) { name = n; repaint(); } }
+    std::function<void()> onClick;
+
+    void paint (juce::Graphics& g) override
+    {
+        const auto r = getLocalBounds().toFloat().reduced (0.5f, 3.0f);
+        g.setColour (cn::lcdBg);
+        g.fillRoundedRectangle (r, 5.0f);
+        g.setColour (cn::keyBorder);
+        g.drawRoundedRectangle (r, 5.0f, 1.0f);
+        g.setColour (cn::text.withAlpha (0.85f));
+        g.setFont (uiFont (12.0f, Face::mono));
+        g.drawText (name, r.reduced (9.0f, 0.0f), juce::Justification::centredLeft, true);
+        juce::Path tri; const float x = r.getRight() - 12.0f, y = r.getCentreY();
+        tri.addTriangle (x - 3.5f, y - 2.0f, x + 3.5f, y - 2.0f, x, y + 2.5f);
+        g.setColour (cn::muted); g.fillPath (tri);
+    }
+    void mouseUp (const juce::MouseEvent& e) override { if (getLocalBounds().contains (e.getPosition()) && onClick) onClick(); }
+
+private:
+    juce::String name;
 };
 
 }

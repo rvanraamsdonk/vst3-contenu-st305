@@ -9,7 +9,7 @@ namespace stixui
 class SettingsSheet : public juce::Component
 {
 public:
-    static constexpr int width = 330, height = 270;
+    static constexpr int width = 330, height = 304;
 
     explicit SettingsSheet (StixMasterProcessor& p) : processor (p)
     {
@@ -20,6 +20,7 @@ public:
         row (lt, ltAttachment, ids::tuneLT, " Hz");
         row (ht, htAttachment, ids::tuneHT, " Hz");
         row (acc, accAttachment, ids::accentVelocity, {});
+        row (age, ageAttachment, ids::ageing, {});
         twelve.addItemList (p.apvts.getParameter (ids::twelveStep)->getAllValueStrings(), 1);
         twelve.setColour (juce::ComboBox::backgroundColourId, cn::editorBg);
         twelve.setColour (juce::ComboBox::textColourId, cn::text);
@@ -28,11 +29,11 @@ public:
         twelveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (p.apvts, ids::twelveStep, twelve);
         addAndMakeVisible (factory);
         factory.setButtonText ("Restore the factory rhythms");
-        factory.onClick = [this] { processor.loadFactory(); if (onChanged) onChanged(); };
+        factory.onClick = [this] { if (onRestore) onRestore(); };
         setSize (width, height);
     }
 
-    std::function<void()> onChanged;
+    std::function<void()> onRestore;   // asks first; the panel does the restore
 
     void paint (juce::Graphics& g) override
     {
@@ -50,6 +51,7 @@ public:
         g.drawText ("High tom tuning", 16, 104, 130, 22, juce::Justification::centredLeft);
         g.drawText ("Accent from velocity", 16, 136, 130, 22, juce::Justification::centredLeft);
         g.drawText ("Rhythms 7 and 8", 16, 168, 130, 22, juce::Justification::centredLeft);
+        g.drawText ("Unit ageing", 16, 200, 130, 22, juce::Justification::centredLeft);
     }
 
     void resized() override
@@ -59,7 +61,8 @@ public:
         ht.setBounds (148, 104, width - 164, 22);
         acc.setBounds (148, 136, width - 164, 22);
         twelve.setBounds (148, 168, width - 164, 22);
-        factory.setBounds (16, 220, width - 32, 30);
+        age.setBounds (148, 200, width - 164, 22);
+        factory.setBounds (16, 254, width - 32, 30);
     }
 
 private:
@@ -77,11 +80,11 @@ private:
 
     StixMasterProcessor& processor;
     juce::ToggleButton sync;
-    juce::Slider lt, ht, acc;
+    juce::Slider lt, ht, acc, age;
     juce::TextButton factory;
     juce::ComboBox twelve;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> twelveAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> syncAttachment;
-    std::unique_ptr<SliderAttachment> ltAttachment, htAttachment, accAttachment;
+    std::unique_ptr<SliderAttachment> ltAttachment, htAttachment, accAttachment, ageAttachment;
 };
 }
