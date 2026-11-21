@@ -72,6 +72,7 @@ public:
     void loadFactory() { stix::loadFactoryRhythms (sequencer.memory); }
     std::atomic<int> editorWidth { 1100 };
     std::atomic<bool> showGrid { false };
+    std::atomic<int> midiActivity { 0 };      // set on incoming MIDI, counted down by the editor (the MIDI LED)
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();

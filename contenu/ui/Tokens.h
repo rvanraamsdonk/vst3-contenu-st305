@@ -54,7 +54,7 @@ namespace contenu::tokens
     X (protean,     "protean",     0xff1fb5a8, "Protean (teal)") \
     X (scoundrel,   "scoundrel",   0xffd8434f, "Scoundrel (crimson)") \
     X (origin,      "origin",      0xff3f7fd6, "Origin (azure)") \
-    X (stixMaster,  "stixmaster",  0xff8a5cd6, "StixMaster (violet)")
+    X (stixMaster,  "stixmaster",  0xff9bd13a, "StixMaster (lime)")
 
 struct Colour   { const char* name; std::uint32_t argb; const char* role; };
 struct Themed   { const char* name; std::uint32_t light, dark; const char* role; };

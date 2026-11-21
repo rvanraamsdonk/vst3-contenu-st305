@@ -148,6 +148,7 @@ void StixMasterProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
         for (; midiIt != midi.end() && (*midiIt).samplePosition <= i; ++midiIt)
         {
             const auto m = (*midiIt).getMessage();
+            midiActivity.store (4);
             if (m.isNoteOn())
             {
                 const int voice = voiceForNote (m.getNoteNumber());

@@ -96,9 +96,47 @@ juce::Image grain()
         for (int x = 0; x < 256; ++x)
         {
             const float v = r.nextFloat();
-            img.setPixelAt (x, y, v > 0.5f ? juce::Colours::white.withAlpha ((v - 0.5f) * 0.11f) : juce::Colours::black.withAlpha ((0.5f - v) * 0.16f));
+            img.setPixelAt (x, y, v > 0.5f ? juce::Colours::white.withAlpha ((v - 0.5f) * 0.17f) : juce::Colours::black.withAlpha ((0.5f - v) * 0.26f));
         }
     return img;
+}
+
+// Forty years of use: uneven fading, fine scuffs, dust, and edges rubbed lighter. Always the same marks.
+void patina (juce::Graphics& g, juce::Rectangle<float> unit)
+{
+    juce::Graphics::ScopedSaveState state (g);
+    g.reduceClipRegion (unit.toNearestInt());
+    juce::Random r (1981);
+    for (int i = 0; i < 80; ++i)
+    {
+        const juce::Point<float> c (unit.getX() + r.nextFloat() * unit.getWidth(), unit.getY() + r.nextFloat() * unit.getHeight());
+        const float radius = 30.0f + r.nextFloat() * 110.0f;
+        const auto col = r.nextBool() ? juce::Colours::white.withAlpha (0.030f + r.nextFloat() * 0.025f) : juce::Colours::black.withAlpha (0.045f + r.nextFloat() * 0.035f);
+        g.setGradientFill (juce::ColourGradient (col, c.x, c.y, col.withAlpha (0.0f), c.x + radius, c.y, true));
+        g.fillEllipse (juce::Rectangle<float> (radius * 2.0f, radius * 1.4f).withCentre (c));
+    }
+    for (int i = 0; i < 130; ++i)
+    {
+        const juce::Point<float> a (unit.getX() + r.nextFloat() * unit.getWidth(), unit.getY() + r.nextFloat() * unit.getHeight());
+        const float angle = (r.nextFloat() - 0.5f) * (r.nextInt (5) == 0 ? 3.0f : 0.7f), len = 5.0f + r.nextFloat() * r.nextFloat() * 90.0f;
+        g.setColour (juce::Colours::white.withAlpha (0.025f + r.nextFloat() * 0.07f));
+        g.drawLine (a.x, a.y, a.x + len * std::cos (angle), a.y + len * std::sin (angle), 0.3f + r.nextFloat() * 0.6f);
+    }
+    for (int i = 0; i < 700; ++i)
+    {
+        const float x = unit.getX() + r.nextFloat() * unit.getWidth(), y = unit.getY() + r.nextFloat() * unit.getHeight(), d = 0.4f + r.nextFloat() * 1.1f;
+        g.setColour (i % 4 == 0 ? juce::Colours::black.withAlpha (0.10f + r.nextFloat() * 0.15f) : juce::Colours::white.withAlpha (0.04f + r.nextFloat() * 0.13f));
+        g.fillEllipse (x, y, d, d);
+    }
+    // rubbed edges and corners
+    for (auto edge : { juce::Rectangle<float> (unit.getX(), unit.getY(), unit.getWidth(), 5.0f), juce::Rectangle<float> (unit.getX(), 196.0f, unit.getWidth(), 5.0f),
+                       juce::Rectangle<float> (unit.getX(), unit.getBottom() - 6.0f, unit.getWidth(), 6.0f) })
+        for (int i = 0; i < 60; ++i)
+        {
+            const float x = edge.getX() + r.nextFloat() * edge.getWidth(), w = 4.0f + r.nextFloat() * 40.0f;
+            g.setColour (juce::Colours::white.withAlpha (0.02f + r.nextFloat() * 0.06f));
+            g.fillRect (x, edge.getY() + r.nextFloat() * edge.getHeight(), w, 0.6f + r.nextFloat() * 1.2f);
+        }
 }
 
 // A recessed field in the panel: dark edge above and left, light edge below and right, and the fine inner frame line.
@@ -201,34 +239,140 @@ public:
             return;
         }
 
-        g.setColour (juce::Colours::black.withAlpha (0.5f));
-        g.fillRect (r.translated (1.5f, 2.5f));
-        g.setColour (juce::Colour (0xff0a0a0b));
-        g.fillRect (r);
-        const float b = r.getWidth() * (down ? 0.17f : 0.2f);
-        const auto in = r.reduced (b).translated (0.0f, down ? 1.5f : 0.0f);
-        auto side = [&g] (juce::Point<float> a, juce::Point<float> b2, juce::Point<float> c, juce::Point<float> d, juce::Colour col)
+        // The key: a black cap with sloping sides and a glossy smoked lens set into its top, as on the unit.
+        juce::ColourGradient drop (juce::Colours::black.withAlpha (0.55f), r.getCentreX() + 2.0f, r.getCentreY() + 3.5f, juce::Colours::transparentBlack, r.getRight() + 9.0f, r.getCentreY() + 3.5f, true);
+        g.setGradientFill (drop);
+        g.fillRect (r.expanded (9.0f).translated (2.0f, 3.5f));
+        r = r.reduced (4.0f);
+        g.setColour (juce::Colour (0xff050506));
+        g.fillRoundedRectangle (r.expanded (1.5f), 2.5f);
+
+        const float travel = down ? 1.6f : 0.0f;
+        const auto top = r.reduced (r.getWidth() * (down ? 0.10f : 0.12f)).translated (0.0f, travel);
+        auto side = [&g] (juce::Point<float> a, juce::Point<float> b2, juce::Point<float> c, juce::Point<float> d, juce::Colour from, juce::Colour to, juce::Point<float> g0, juce::Point<float> g1)
         {
             juce::Path p; p.startNewSubPath (a); p.lineTo (b2); p.lineTo (c); p.lineTo (d); p.closeSubPath();
-            g.setColour (col); g.fillPath (p);
+            g.setGradientFill (juce::ColourGradient (from, g0.x, g0.y, to, g1.x, g1.y, false)); g.fillPath (p);
         };
-        side (r.getTopLeft(), r.getTopRight(), in.getTopRight(), in.getTopLeft(), juce::Colour (0xff3a3c3f));
-        side (r.getTopLeft(), in.getTopLeft(), in.getBottomLeft(), r.getBottomLeft(), juce::Colour (0xff27292b));
-        side (r.getTopRight(), r.getBottomRight(), in.getBottomRight(), in.getTopRight(), juce::Colour (0xff141516));
-        side (r.getBottomLeft(), in.getBottomLeft(), in.getBottomRight(), r.getBottomRight(), juce::Colour (0xff0a0a0b));
-        g.setGradientFill (juce::ColourGradient (juce::Colour (down ? 0xff2b2f33 : 0xff3c4146), in.getX(), in.getY(), juce::Colour (0xff17191b), in.getRight(), in.getBottom(), false));
-        g.fillRect (in);
-        juce::Path shine;
-        shine.startNewSubPath (in.getX(), in.getY()); shine.lineTo (in.getX() + in.getWidth() * 0.7f, in.getY());
-        shine.lineTo (in.getX() + in.getWidth() * 0.25f, in.getBottom()); shine.lineTo (in.getX(), in.getBottom()); shine.closeSubPath();
-        g.setColour (juce::Colours::white.withAlpha (down ? 0.03f : 0.06f));
-        g.fillPath (shine);
-        g.setColour (juce::Colours::black.withAlpha (0.7f));
-        g.drawRect (in, 1.0f);
+        side (r.getTopLeft(), r.getTopRight(), top.getTopRight(), top.getTopLeft(), juce::Colour (0xff2c2e31), juce::Colour (0xff53575c), { 0.0f, r.getY() }, { 0.0f, top.getY() });
+        side (r.getTopLeft(), top.getTopLeft(), top.getBottomLeft(), r.getBottomLeft(), juce::Colour (0xff202224), juce::Colour (0xff3a3d41), { r.getX(), 0.0f }, { top.getX(), 0.0f });
+        side (r.getTopRight(), r.getBottomRight(), top.getBottomRight(), top.getTopRight(), juce::Colour (0xff0b0b0c), juce::Colour (0xff1b1c1e), { r.getRight(), 0.0f }, { top.getRight(), 0.0f });
+        side (r.getBottomLeft(), top.getBottomLeft(), top.getBottomRight(), r.getBottomRight(), juce::Colour (0xff050505), juce::Colour (0xff141516), { 0.0f, r.getBottom() }, { 0.0f, top.getBottom() });
+        g.setColour (juce::Colours::white.withAlpha (0.20f));     // the ridge catches the light
+        g.drawLine ({ top.getTopLeft(), top.getTopRight() }, 1.0f);
+        g.drawLine ({ top.getTopLeft(), top.getBottomLeft() }, 1.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.07f));
+        g.drawLine ({ r.getTopLeft(), top.getTopLeft() }, 1.0f);
+        g.drawLine ({ r.getTopRight(), top.getTopRight() }, 1.0f);
+
+        g.setColour (juce::Colour (0xff0d0e0f));
+        g.fillRoundedRectangle (top, 1.5f);
+        const auto lens = top.reduced (top.getWidth() * 0.055f);
+        juce::ColourGradient glass (juce::Colour (down ? 0xff3b4248 : 0xff59636b), lens.getX(), lens.getY(), juce::Colour (0xff1b1f23), lens.getRight(), lens.getBottom(), false);
+        glass.addColour (0.55, juce::Colour (down ? 0xff23282c : 0xff2f363b));
+        g.setGradientFill (glass);
+        g.fillRoundedRectangle (lens, 2.0f);
+        {
+            juce::Graphics::ScopedSaveState state (g);
+            juce::Path clip; clip.addRoundedRectangle (lens, 2.0f);
+            g.reduceClipRegion (clip);
+            juce::Path band;                                      // a soft reflection across the lens
+            band.startNewSubPath (lens.getX() - 2.0f, lens.getY() + lens.getHeight() * 0.62f);
+            band.lineTo (lens.getX() + lens.getWidth() * 0.62f, lens.getY() - 2.0f);
+            band.lineTo (lens.getX() + lens.getWidth() * 0.92f, lens.getY() - 2.0f);
+            band.lineTo (lens.getX() - 2.0f, lens.getY() + lens.getHeight() * 0.95f);
+            band.closeSubPath();
+            g.setColour (juce::Colours::white.withAlpha (down ? 0.05f : 0.10f));
+            g.fillPath (band);
+            g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (down ? 0.10f : 0.22f), lens.getX() + lens.getWidth() * 0.22f, lens.getY() + lens.getHeight() * 0.18f,
+                                                     juce::Colours::transparentWhite, lens.getX() + lens.getWidth() * 0.75f, lens.getY() + lens.getHeight() * 0.18f, true));
+            g.fillRect (lens);
+            g.setGradientFill (juce::ColourGradient (juce::Colours::transparentBlack, 0.0f, lens.getCentreY(), juce::Colours::black.withAlpha (0.35f), 0.0f, lens.getBottom(), false));
+            g.fillRect (lens);
+        }
+        g.setColour (juce::Colours::black.withAlpha (0.85f));
+        g.drawRoundedRectangle (lens, 2.0f, 1.2f);
+        g.setColour (juce::Colours::white.withAlpha (0.14f));
+        g.drawLine (lens.getX() + 2.0f, lens.getBottom() + 0.8f, lens.getRight() - 1.0f, lens.getBottom() + 0.8f, 0.8f);
+        g.drawLine (lens.getRight() + 0.8f, lens.getY() + 2.0f, lens.getRight() + 0.8f, lens.getBottom() - 1.0f, 0.8f);
     }
 
 private:
     bool isRound;
+};
+
+// Keys of the Contenu top bar, as in the other Contenu instruments: a small key with a word, the settings cog,
+// and the menu as three short bars straight on the bar.
+class TopKey : public juce::Component
+{
+public:
+    enum Kind { plain, menu, gear };
+    TopKey (Kind k, juce::String t = {}) : kind (k), text (std::move (t)) { setMouseCursor (juce::MouseCursor::PointingHandCursor); }
+
+    void setLit (bool on) { if (lit != on) { lit = on; repaint(); } }
+    bool isLit() const { return lit; }
+    std::function<void()> onClick;
+
+    void paint (juce::Graphics& g) override
+    {
+        if (kind == menu)
+        {
+            g.setColour (cn::text.withAlpha (down ? 0.9f : 0.6f));
+            for (int i = 0; i < 3; ++i)
+                g.fillRoundedRectangle (5.0f, 5.0f + (float) i * 5.5f, (float) getWidth() - 10.0f, 2.2f, 1.0f);
+            return;
+        }
+        auto face = getLocalBounds().toFloat().reduced (1.0f).withTrimmedBottom (2.0f);
+        g.setColour (cn::keyShadow);
+        g.fillRoundedRectangle (face.translated (0.0f, 2.0f), 5.0f);
+        if (down) face = face.translated (0.0f, 1.0f);
+        g.setGradientFill (juce::ColourGradient (cn::keyTop, 0.0f, face.getY(), cn::keyBottom, 0.0f, face.getBottom(), false));
+        g.fillRoundedRectangle (face, 5.0f);
+        g.setColour (cn::keyBorder);
+        g.drawRoundedRectangle (face, 5.0f, 1.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.08f));
+        g.drawLine (face.getX() + 5.0f, face.getY() + 1.2f, face.getRight() - 5.0f, face.getY() + 1.2f, 1.0f);
+        if (kind == plain)
+        {
+            const auto led = juce::Rectangle<float> (6.0f, 6.0f).withCentre ({ face.getX() + 11.0f, face.getCentreY() });
+            if (lit) { g.setColour (cn::accent.withAlpha (0.3f)); g.fillEllipse (led.expanded (3.0f)); }
+            g.setColour (lit ? cn::accent : cn::ledOff);
+            g.fillEllipse (led);
+            g.setColour (cn::keyText);
+            g.setFont (uiFont (10.5f, Face::bold, 0.08f));
+            g.drawText (text, face.withTrimmedLeft (18.0f), juce::Justification::centred);
+        }
+        else
+        {
+            const auto c = face.getCentre();
+            juce::Path cog;
+            const int teeth = 8;
+            for (int i = 0; i < teeth * 4; ++i)
+            {
+                const float a = (float) i / (float) (teeth * 4) * juce::MathConstants<float>::twoPi - 0.2f;
+                const float radius = (i % 4) < 2 ? 7.2f : 5.2f;
+                const juce::Point<float> pt (c.x + radius * std::sin (a), c.y - radius * std::cos (a));
+                if (i == 0) cog.startNewSubPath (pt); else cog.lineTo (pt);
+            }
+            cog.closeSubPath();
+            cog.addEllipse (c.x - 2.4f, c.y - 2.4f, 4.8f, 4.8f);
+            cog.setUsingNonZeroWinding (false);
+            g.setColour (lit ? cn::accent : cn::keyText);
+            g.fillPath (cog);
+        }
+    }
+
+    void mouseDown (const juce::MouseEvent&) override { down = true; repaint(); }
+    void mouseUp (const juce::MouseEvent& e) override
+    {
+        down = false; repaint();
+        if (getLocalBounds().contains (e.getPosition()) && onClick) onClick();
+    }
+
+private:
+    Kind kind;
+    juce::String text;
+    bool lit = false, down = false;
 };
 
 class StepGrid : public juce::Component
@@ -487,11 +631,8 @@ public:
         start.onClick = [this] { if (writing()) processor.pressKey (true); else setRun (true); };
         stop.onClick = [this] { if (writing()) processor.pressKey (false); else setRun (false); };
         clear.onClick = [this] { processor.pressClear(); grid.repaint(); };
-        gridKey.setClickingTogglesState (true);
         gridKey.onClick = [this] { if (onToggleGrid) onToggleGrid(); };
-        cogKey.setIcon (contenu::deck::Icon::gear);
-        cogKey.setClickingTogglesState (true);
-        cogKey.onClick = [this] { sheet.setVisible (cogKey.getToggleState()); sheet.toFront (false); };
+        cogKey.onClick = [this] { cogKey.setLit (! cogKey.isLit()); sheet.setVisible (cogKey.isLit()); sheet.toFront (false); };
         menuKey.onClick = [this] { if (onMenu) onMenu (menuKey); };
         sheet.onChanged = [this] { grid.repaint(); };
 
@@ -502,7 +643,7 @@ public:
 
     std::function<void()> onToggleGrid;
     std::function<void (juce::Component&)> onMenu;
-    void setGridShown (bool shown) { grid.setVisible (shown); gridKey.setToggleState (shown, juce::dontSendNotification); }
+    void setGridShown (bool shown) { grid.setVisible (shown); gridKey.setLit (shown); }
 
     void resized() override
     {
@@ -518,11 +659,11 @@ public:
         fillIn.setBounds (box (686.7f, 281.7f, 21.6f, 61.6f));
         variation.setBounds (box (750.0f, 278.3f, 21.7f, 68.4f));
         mode.setBounds (box (814.3f, 291.7f, 21.4f, 41.6f));
-        start.setBounds (box (686.0f, 379.3f, 66.7f, 65.7f));
-        stop.setBounds (box (770.7f, 379.3f, 66.7f, 65.7f));
-        gridKey.setBounds (StixMasterEditor::baseWidth - 210, 6, 56, 28);
-        cogKey.setBounds (StixMasterEditor::baseWidth - 148, 6, 32, 28);
-        menuKey.setBounds (StixMasterEditor::baseWidth - 44, 6, 32, 28);
+        start.setBounds (box (686.0f, 379.3f, 66.7f, 65.7f).expanded (4));
+        stop.setBounds (box (770.7f, 379.3f, 66.7f, 65.7f).expanded (4));
+        menuKey.setBounds (StixMasterEditor::baseWidth - 40, 9, 28, 22);     // top right
+        cogKey.setBounds (StixMasterEditor::baseWidth - 82, 8, 30, 24);
+        gridKey.setBounds (StixMasterEditor::baseWidth - 152, 8, 62, 24);
         sheet.setTopLeftPosition (StixMasterEditor::baseWidth - 12 - SettingsSheet::width, topBar + 6);
         grid.setBounds (0, topBar + StixMasterEditor::panelHeight, StixMasterEditor::baseWidth, StixMasterEditor::gridHeight);
     }
@@ -533,7 +674,13 @@ public:
         g.drawImage (background, juce::Rectangle<float> (0.0f, 0.0f, (float) StixMasterEditor::baseWidth, (float) (topBar + StixMasterEditor::panelHeight)));
 
         // readout
-        auto lcd = juce::Rectangle<float> (250.0f, 6.0f, 480.0f, 28.0f);
+        const auto lcd = lcdArea();
+        {   // MIDI-in LED: lights on every incoming message
+            const juce::Point<float> c (220.0f, (float) topBar * 0.5f - 0.5f);
+            if (midiLevel > 0.03f) { g.setColour (cn::accent.withAlpha (0.35f * midiLevel)); g.fillEllipse (juce::Rectangle<float> (14.0f, 14.0f).withCentre (c)); }
+            g.setColour (cn::ledOff.interpolatedWith (cn::accent, midiLevel));
+            g.fillEllipse (juce::Rectangle<float> (7.0f, 7.0f).withCentre (c));
+        }
         g.setColour (cn::accent);
         g.setFont (uiFont (13.0f, Face::mono));
         g.drawText (readout, lcd.reduced (12.0f, 0.0f), juce::Justification::centredLeft);
@@ -558,6 +705,7 @@ public:
 
 private:
     using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
+    static juce::Rectangle<float> lcdArea() { return { 244.0f, 6.0f, (float) StixMasterEditor::baseWidth - 244.0f - 252.0f, 28.0f }; }
     static float faderX (int i) { static const float x[7] = { 206.7f, 269.3f, 331.7f, 395.0f, 458.3f, 521.7f, 585.0f }; return x[i]; }
     bool writing() const { return (int) processor.apvts.getRawParameterValue (ids::mode)->load() == 1; }
     void setRun (bool on) { if (auto* p = processor.apvts.getParameter (ids::run)) p->setValueNotifyingHost (on ? 1.0f : 0.0f); }
@@ -591,10 +739,29 @@ private:
         g.fillRect (0, 0, w, topBar);
         g.setColour (juce::Colours::black.withAlpha (0.6f));
         g.fillRect (0, topBar - 1, w, 1);
-        contenu::brand::drawBadge (g, { 16, 0, 220, topBar }, stixMasterProduct(), cn::text);
-        g.setColour (cn::lcdBg);
-        g.fillRoundedRectangle (250.0f, 6.0f, 480.0f, 28.0f, 4.0f);
-        contenu::brand::drawMaker (g, { w - 136, 11, 84, 18 }, cn::muted);
+        contenu::brand::drawBadge (g, { 16, 0, 160, topBar }, stixMasterProduct(), cn::text);
+        g.setColour (cn::muted);
+        g.setFont (uiFont (9.5f, Face::bold, 0.12f));
+        g.drawText ("MIDI", juce::Rectangle<float> (176.0f, 0.0f, 34.0f, (float) topBar - 1.0f), juce::Justification::centredRight);
+        {
+            const auto lcd = lcdArea();
+            g.setColour (juce::Colours::white.withAlpha (0.08f));
+            g.fillRoundedRectangle (lcd.translated (0.0f, 1.0f), 7.0f);
+            g.setColour (cn::lcdBg);
+            g.fillRoundedRectangle (lcd, 7.0f);
+            g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.45f), 0.0f, lcd.getY(), juce::Colours::transparentBlack, 0.0f, lcd.getY() + 6.0f, false));
+            g.fillRoundedRectangle (lcd, 7.0f);
+            g.setColour (cn::keyBorder);
+            g.drawRoundedRectangle (lcd, 7.0f, 1.0f);
+        }
+        {   // the maker, quiet, to the left of the keys
+            const auto quiet = cn::text.withAlpha (0.38f);
+            const float right = (float) (w - 162);
+            contenu::brand::drawMark (g, { right - 76.0f, 11.0f, 18.0f, 18.0f }, quiet, quiet);
+            g.setColour (quiet);
+            g.setFont (uiFont (13.0f, Face::display, 0.02f));
+            g.drawText ("contenu", juce::Rectangle<float> (right - 55.0f, 0.0f, 56.0f, (float) topBar - 1.0f), juce::Justification::centredLeft);
+        }
 
         g.addTransform (photoSpace());   // from here on: photo coordinates
 
@@ -604,11 +771,15 @@ private:
         g.fillRect (unit);
         g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.07f), 22.0f, 8.0f, juce::Colours::black.withAlpha (0.10f), 948.0f, 515.0f, false));
         g.fillRect (unit);
-        g.setTiledImageFill (grain(), 0, 0, 1.0f);
-        g.saveState();
-        g.addTransform (juce::AffineTransform::scale (0.45f));
-        g.fillRect (unit.transformedBy (juce::AffineTransform::scale (1.0f / 0.45f)));
-        g.restoreState();
+        const auto texture = grain();
+        for (float size : { 0.42f, 1.7f })      // fine moulding grain, then a coarser unevenness
+        {
+            g.saveState();
+            g.setTiledImageFill (texture, 0, 0, size < 1.0f ? 1.0f : 0.7f);
+            g.addTransform (juce::AffineTransform::scale (size));
+            g.fillRect (unit.transformedBy (juce::AffineTransform::scale (1.0f / size)));
+            g.restoreState();
+        }
 
         // the raised rear section meets the front section in a step
         g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.10f), 0.0f, 196.0f, juce::Colours::transparentWhite, 0.0f, 201.0f, false));
@@ -625,6 +796,15 @@ private:
 
         recess (g, { 43.0f, 35.0f, 855.0f, 155.0f });
         recess (g, { 43.0f, 233.0f, 865.0f, 244.0f });
+        for (auto field : { juce::Rectangle<float> (43.0f, 35.0f, 855.0f, 155.0f), juce::Rectangle<float> (43.0f, 233.0f, 865.0f, 244.0f) })
+        {
+            g.saveState();
+            g.setTiledImageFill (texture, 31, 17, 0.9f);
+            g.addTransform (juce::AffineTransform::scale (0.5f));
+            g.fillRect (field.reduced (1.5f).transformedBy (juce::AffineTransform::scale (2.0f)));
+            g.restoreState();
+        }
+        patina (g, unit);
 
         // ---- rear panel markings ----
         g.setColour (legend);
@@ -650,19 +830,20 @@ private:
         { juce::Path t; t.addTriangle (920.0f, 113.0f, 920.0f, 121.0f, 926.5f, 117.0f); g.fillPath (t); }
 
         // ---- name, where the original carries its own ----
+        // Three lines set to one width and one left edge, then slanted together.
         g.saveState();
-        g.addTransform (juce::AffineTransform::shear (-0.32f, 0.0f).translated (118.0f * 0.32f + 4.0f, 0.0f));
+        g.addTransform (juce::AffineTransform::shear (-0.22f, 0.0f).translated (118.0f * 0.22f, 0.0f));
+        const auto line = [&g] (const juce::String& text, juce::Rectangle<float> r, float weight)
         {
             juce::GlyphArrangement ga;
-            ga.addFittedText (uiFont (36.0f, Face::display, 0.02f), "STIX", 66.0f, 82.0f, 84.0f, 38.0f, juce::Justification::centred, 1, 0.6f);
+            ga.addLineOfText (uiFont (40.0f, Face::display, 0.0f), text, 0.0f, 0.0f);
             juce::Path p; ga.createPath (p);
-            g.fillPath (p); g.strokePath (p, juce::PathStrokeType (2.6f));
-            print (g, "MASTER", { 68.0f, 121.0f, 78.0f, 15.0f }, 13.5f, juce::Justification::centredLeft, 0.02f);
-            juce::GlyphArrangement gb;
-            gb.addFittedText (uiFont (17.0f, Face::display, 0.03f), "SM-305", 66.0f, 136.0f, 82.0f, 18.0f, juce::Justification::centredLeft, 1, 0.6f);
-            juce::Path q; gb.createPath (q);
-            g.fillPath (q); g.strokePath (q, juce::PathStrokeType (1.2f));
-        }
+            p.applyTransform (p.getTransformToScaleToFit (r, false));
+            g.fillPath (p); g.strokePath (p, juce::PathStrokeType (weight));
+        };
+        line ("STIX", { 68.0f, 83.0f, 82.0f, 30.0f }, 2.2f);
+        line ("MASTER", { 68.0f, 120.0f, 82.0f, 11.5f }, 1.0f);
+        line ("SM-305", { 68.0f, 138.0f, 82.0f, 14.0f }, 1.2f);
         g.restoreState();
 
         // ---- slide pots: names and scales ----
@@ -825,9 +1006,11 @@ private:
         if (step >= 0) text += "  STEP " + juce::String (step + 1).paddedLeft ('0', 2) + "/" + juce::String (n);
         const bool sync = v.getRawParameterValue (ids::hostSync)->load() > 0.5f;
         const juce::String right = sync ? "HOST SYNC" : juce::String (tempoDialToBpm (v.getRawParameterValue (ids::tempo)->load()), 1) + " BPM";
-        if (std::abs (next - ledLevel) > 0.01f || text != readout || right != readoutRight)
+        float midi = midiLevel * 0.75f;
+        if (processor.midiActivity.load() > 0) { --processor.midiActivity; midi = 1.0f; }
+        if (std::abs (next - ledLevel) > 0.01f || std::abs (midi - midiLevel) > 0.01f || text != readout || right != readoutRight)
         {
-            ledLevel = next; readout = text; readoutRight = right;
+            ledLevel = next; midiLevel = midi; readout = text; readoutRight = right;
             repaint (0, 0, getWidth(), topBar);
             repaint (juce::Rectangle<float> (60.0f, 60.0f).withCentre ({ mx (841.7f), my (123.0f) }).toNearestInt());
         }
@@ -841,7 +1024,8 @@ private:
     SettingsSheet sheet;
     SlideSwitch fillIn, variation, mode;
     PanelKey start { false }, stop { false }, clear { true };
-    contenu::deck::Key gridKey { "GRID", {}, contenu::deck::Key::Style::small }, cogKey { {}, {}, contenu::deck::Key::Style::small }, menuKey { "...", {}, contenu::deck::Key::Style::small };
+    TopKey gridKey { TopKey::plain, "GRID" }, cogKey { TopKey::gear }, menuKey { TopKey::menu };
+    float midiLevel = 0.0f;
     juce::Image background;
     float ledLevel = 0.0f;
     int lastStep = -2;
