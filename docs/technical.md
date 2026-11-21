@@ -4,7 +4,7 @@ Reconstruction of the Sound Master Stix Programma ST-305 drum machine. No factor
 document and the KiCad schematic in `hardware/kicad/` are built up as the analysis progresses; nothing is
 coded until the analysis is complete and approved.
 
-Status 2026-11-21: analysis in progress. Sheet 1 (sound generators) drawn. See section 9 for what is open.
+Status 2026-11-21: plan approved. Analysis complete as far as the sources allow; schematic drawn and rule-checked. See section 9 for what is open.
 
 ## 1. Sources
 
@@ -228,14 +228,14 @@ switches, two rotary switches, START and STOP key switches, CLEAR push button, L
 
 ## 7. Schematic
 
-`hardware/kicad/stixmaster.kicad_sch` (KiCad 7 format), written by `tools/kicad_gen.pl`; edit the script, not
-the file. Values without a mark are DR-55 values; values with `~` are fitted.
+`hardware/kicad/stixmaster.kicad_sch`, written by `tools/kicad_gen.pl`; edit the script, not the file. One A0
+sheet with three areas. A PDF print is in `docs/schematic.pdf`. Checked with KiCad 10.0.8 : the electrical rules check reports 0 violations. Values without a mark are DR-55 values; values with `~` are fitted.
 
 | Sheet | Content | State |
 |---|---|---|
-| 1 | Sound generators: BD, LT, HT, SD body, metal source, CH, OH, CY | drawn, not yet opened in KiCad |
-| 2 | Noise, snare noise gate, accent, sliders and jacks, mix, tone, output | to do |
-| 3 | Sequencer: memories, counter, clock, start/stop, fill-in, triggers | to do |
+| 1 | Sound generators: BD, LT, HT, SD body, metal source, CH, OH, CY | component level |
+| 2 | Supply, noise, snare noise gate (component level, DR-55); separate outputs, sliders, accent, mix, tone, volume (blocks: parts known, wiring not traced) | drawn |
+| 3 | Sequencer: memories, step and bar counters, step length, rhythm and variation select, clock, write logic (blocks with pin functions) | drawn |
 
 ## 8. Method
 
@@ -249,7 +249,7 @@ were analysed for pitch (zero crossings), decay (2 ms RMS envelope) and spectrum
 2. Logic area: which memory holds which tracks, what the second TC4584BP does. Same limit; behaviour is fully
    specified by the manuals, so this affects the schematic only, not the plugin.
 3. Read more resistor and capacitor values where the close-ups allow.
-4. Check the transcribed factory rhythms (section 3.1) against the staff notation beside each grid.
+4. Factory rhythms (section 3.1): position 1 checked against its staff notation and agrees; the others to be
+   checked the same way when they are entered as code.
 5. Step-by-step transcription of the two long recordings (voices in context, accent depth, hi-hat choke).
-6. Sheets 2 and 3 of the schematic.
-7. Open the schematic in KiCad to verify it loads and passes the electrical rules check (KiCad is not on the build PC).
+6. Schematic: the block-level parts of sheets 2 and 3 can only become component level with better board photos.

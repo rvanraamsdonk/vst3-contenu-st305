@@ -27,13 +27,15 @@ $LIB{NPN} = ['Q', circ(1.27, 0, 2.8) . pl('none', 0, -1.905, 0, 1.905) . pl('non
              pin('input', -$p2, 0, 0, 5.08, 'B', 2) . pin('passive', 2.54, $p2, 270, 2.54, 'C', 1) . pin('passive', 2.54, -$p2, 90, 2.54, 'E', 3)];
 $LIB{INV} = ['U', pl('none', -3.81, 3.81, -3.81, -3.81, 3.81, 0, -3.81, 3.81) . circ(4.445, 0, 0.635) . pl('none', -2.54, -1.016, -1.778, -1.016, -1.778, 1.016, -1.016, 1.016) . pl('none', -2.286, 1.016, -2.286, -1.016, -1.27, -1.016),
              pin('input', -$p3, 0, 0, 3.81, '~', 1) . pin('output', $p3, 0, 180, 2.54, '~', 2)];
+$LIB{DH}  = ["D", pl("none", -1.27, 1.27, -1.27, -1.27, 1.27, 0, -1.27, 1.27) . pl("none", 1.27, 1.27, 1.27, -1.27), pin("passive", -$p2, 0, 0, 3.81, "A", 1) . pin("passive", $p2, 0, 180, 3.81, "K", 2)];
+$LIB{PWRFLAG} = ['#FLG', pl('none', 0, 0, 0, 1.27, -1.016, 1.905, 0, 2.54, 1.016, 1.905, 0, 1.27), pin('power_out', 0, 0, 90, 0, 'pwr', 1), 'power'];
 $LIB{GND} = ['#PWR', pl('none', 0, 0, 0, -1.27) . pl('none', -1.27, -1.27, 1.27, -1.27) . pl('none', -0.762, -1.905, 0.762, -1.905) . pl('none', -0.254, -2.54, 0.254, -2.54), pin('power_in', 0, 0, 270, 0, 'GND', 1), 'power'];
 $LIB{'+6V'} = ['#PWR', pl('none', 0, 0, 0, 1.27) . pl('none', -0.762, 1.27, 0, 2.54, 0.762, 1.27, -0.762, 1.27), pin('power_in', 0, 0, 90, 0, '+6V', 1), 'power'];
 
 sub libsyms {
   my $out = '';
-  for my $n (sort keys %LIB) { my ($ref, $gfx, $pins, $pw) = @{ $LIB{$n} };
-    $out .= "(symbol \"sm:$n\"" . ($pw ? ' (power)' : '') . ' (pin_numbers hide) (pin_names (offset 0.254) hide) (in_bom yes) (on_board yes)'
+  for my $n (sort keys %LIB) { my ($ref, $gfx, $pins, $pw, $names) = @{ $LIB{$n} };
+    $out .= "(symbol \"sm:$n\"" . ($pw ? ' (power)' : '') . ' (pin_numbers hide) (pin_names (offset 0.508)' . ($names ? "" : " hide") . ') (in_bom yes) (on_board yes)'
          . " (property \"Reference\" \"$ref\" (at 0 0 0) " . fx() . ") (property \"Value\" \"$n\" (at 0 0 0) " . fx() . ')'
          . ' (property "Footprint" "" (at 0 0 0) ' . fx(' hide') . ') (property "Datasheet" "" (at 0 0 0) ' . fx(' hide') . ')'
          . " (symbol \"${n}_0_1\" $gfx) (symbol \"${n}_1_1\" $pins))\n"; }
@@ -59,6 +61,18 @@ sub CH  { place('CH', $_[0], $_[1], $_[2], 2, -1.6, -1.8) }
 sub LV  { place('LV', $_[0], $_[1], $_[2], 2, -4.6, 0) }
 sub NPN { place('NPN', $_[0], $_[1], $_[2], 3, 2.4, 0) }
 sub INV { place('INV', $_[0], $_[1], $_[2], 2, -1.2, -2.2) }
+sub DH  { place("DH", $_[0], $_[1], $_[2], 2, -1.6, -1.8) }
+# Box symbol with named pins. Pins are "NAME" or "NAME=NET": a net gets a stub and a global label, a bare pin a no-connect mark.
+sub BOX { my ($type, $val, $x, $y, $w, $left, $right) = @_; my $n = @$left > @$right ? @$left : @$right; my $hw = $w / 2;
+  if (!$LIB{$type}) { my ($pins, $k) = ("", 0);
+    for my $i (0 .. $#$left)  { (my $nm = $left->[$i])  =~ s/=.*//; $pins .= pin("passive", -($hw + 2) * $G, -$i * $G, 0, 2 * $G, $nm, ++$k) }
+    for my $i (0 .. $#$right) { (my $nm = $right->[$i]) =~ s/=.*//; $pins .= pin("passive", ($hw + 2) * $G, -$i * $G, 180, 2 * $G, $nm, ++$k) }
+    $LIB{$type} = ["U", rect(-$hw * $G, 1.5 * $G, $hw * $G, -($n + 0.5) * $G), $pins, 0, 1]; }
+  place($type, $val, $x, $y, @$left + @$right, -$hw, -3);
+  for my $side ([$left, -($hw + 2), -2, "right"], [$right, $hw + 2, 2, "left"]) { my ($list, $px, $dx, $just) = @$side;
+    for my $i (0 .. $#$list) { if ($list->[$i] =~ /=(.+)/) { my $net = $1; W($x + $px, $y + $i, $x + $px + $dx, $y + $i);
+        if ($net eq "GND") { W($x + $px + $dx, $y + $i, $x + $px + $dx, $y + $i + 1) if 0; LBL("GND", $x + $px + $dx, $y + $i, $just) } else { LBL($net, $x + $px + $dx, $y + $i, $just) } }
+      else { my ($nx, $ny) = at($x + $px, $y + $i); push @body, "(no_connect (at " . mm($nx) . " " . mm($ny) . ") (uuid " . uuid() . "))" } } } }
 sub GND { place('GND', 'GND', $_[0], $_[1], 1, 0, 1.6) }
 sub VCC { place('+6V', '+6V', $_[0], $_[1], 1, 0, -1.6) }
 sub W { my @p = @_; while (@p >= 4) { my ($x1, $y1) = at($p[0], $p[1]); my ($x2, $y2) = at($p[2], $p[3]);
@@ -110,7 +124,7 @@ sub metal_source { my @c = @_;
   W(12, 0, 12, 12 * (@c - 1)); W(12, 0, 16, 0); J(12, 0); LBL('METAL', 16, 0, 'left');
 }
 # Gated band-pass stage: DR-55 hi-hat (envelope transistor, tuned collector load).
-sub metal_voice { my ($name, $title, $cenv, $ctank) = @_;
+sub metal_voice { my ($name, $title, $cenv, $ctank, $out) = @_; $out ||= "${name}_OUT";
   TXT($title, -16, -5, 1.8);
   LBL("TRIG_$name", -16, 2, 'right'); W(-16, 2, -14, 2); CH('47n', -12, 2); W(-10, 2, -9, 2, -8, 2); J(-9, 2);
   NPN('2SC1815', -6, 2); W(-9, 2, -9, 4); RV('1M', -9, 6); GND(-9, 8); W(-5, 0, -5, -2); VCC(-5, -2);
@@ -121,26 +135,112 @@ sub metal_voice { my ($name, $title, $cenv, $ctank) = @_;
   NPN('2SC1815', 20, 16); W(16, 16, 16, 18); RV('1M', 16, 20); GND(16, 22); W(21, 18, 21, 20); GND(21, 20);
   W(21, 14, 21, 12, 21, 10); LV('45mH', 21, 8); W(21, 6, 21, 4); VCC(21, 4); J(21, 6, 21, 12);
   W(21, 6, 26, 6); CV($ctank, 26, 8); W(26, 10, 26, 12, 21, 12); J(26, 12);
-  W(26, 12, 30, 12); RH('10k', 32, 12); W(34, 12, 36, 12); CH('2.2n', 38, 12); W(40, 12, 44, 12); LBL("${name}_OUT", 44, 12, 'left');
+  W(26, 12, 30, 12); RH('10k', 32, 12); W(34, 12, 36, 12); CH('2.2n', 38, 12); W(40, 12, 44, 12); LBL($out, 44, 12, 'left');
+}
+
+# Supply: 6 V from four cells or the adaptor.
+sub supply {
+  TXT('SUPPLY   6 V: four 1.5 V cells or AC adaptor (A)', 0, -5, 1.8);
+  place('PWRFLAG', 'PWR_FLAG', 2, 0, 1, 0, -2.4); W(2, 0, 2, 2, 8, 2, 8, 0); VCC(8, 0);
+  place('PWRFLAG', 'PWR_FLAG', 16, 0, 1, 0, -2.4); W(16, 0, 16, 2, 22, 2, 22, 4); GND(22, 4);
+}
+# Noise generator: DR-55 (two transistors, level trimmer).
+sub noise_gen {
+  TXT('NOISE   DR-55 noise generator (C)', 0, -5, 1.8);
+  W(4, 0, 30, 0); RH('1k', 32, 0); W(34, 0, 36, 0, 36, -2); VCC(36, -2);
+  W(26, 0, 26, 2); CV('22u', 26, 4); GND(26, 6); J(26, 0);
+  W(4, 0, 4, 2); RV('10k', 4, 4); W(4, 6, 4, 8, 4, 10); NPN('2SC1815', 3, 12); W(4, 14, 4, 16); GND(4, 16);
+  W(0, 8, 4, 8); J(4, 8); RV('2.2M', 0, 10); W(0, 12, 1, 12);
+  W(4, 8, 7, 8); CH('2.2n', 9, 8); W(11, 8, 12, 8, 12, 12, 13, 12); J(12, 8);
+  NPN('2SC1815', 15, 12); W(16, 14, 16, 16); GND(16, 16);
+  W(12, 8, 12, 6); RH('2.2M', 14, 6); W(16, 6, 16, 8, 16, 10); J(16, 6, 16, 8);
+  RV('10k trim', 16, 3); W(16, 5, 16, 6); W(16, 1, 16, 0); J(16, 0);
+  W(16, 8, 22, 8); LBL('NOISE', 22, 8, 'left');
+}
+# Snare noise gate: DR-55 Q11.
+sub snare_gate {
+  TXT('SNARE NOISE GATE   DR-55 (C)   envelope 27n: 24 to 34 ms measured', 0, -9, 1.8);
+  LBL('TRIG_SD', 0, 4, 'right'); W(0, 4, 2, 4); DH('1S2473', 4, 4); W(6, 4, 8, 4); RH('120k', 10, 4); W(12, 4, 14, 4, 16, 4); J(14, 4);
+  W(14, 4, 14, 6); CV('27n', 14, 8); GND(14, 10);
+  RH('2.2M', 18, 4); W(20, 4, 22, 4, 24, 4); J(22, 4); NPN('2SC1815', 26, 4); W(27, 6, 27, 8); GND(27, 8);
+  W(22, 4, 22, 6); RV('1M', 22, 8); GND(22, 10);
+  LBL('NOISE', 10, -2, 'right'); W(10, -2, 12, -2); CH('2.2n', 14, -2); W(16, -2, 18, -2); RH('10k', 20, -2); W(22, -2, 22, 4);
+  W(27, 2, 27, 0); RV('10k', 27, -4); W(27, -2, 27, 0); VCC(27, -6); J(27, 0);
+  CV('5.6n', 31, -4); W(31, -2, 31, 0, 27, 0); W(31, -6, 27, -6); J(31, 0);
+  W(31, 0, 34, 0); RH('10k', 36, 0); W(38, 0, 40, 0); CH('4.7n', 42, 0); W(44, 0, 48, 0); LBL('SD_OUT', 48, 0, 'left');
+}
+# Separate outputs, level sliders and mix: one row per output jack.
+sub output_rows {
+  TXT('SEPARATE OUTPUTS AND LEVEL SLIDERS (A: manual)   a plug in the jack opens NORM and removes the voice from the mix', 0, -5, 1.8);
+  my $y = 0;
+  for my $v (['BD', 'BD_OUT'], ['LT', 'LT_OUT'], ['HT', 'HT_OUT'], ['SD', 'SD_OUT'], ['HH', 'HH_OUT'], ['CY', 'CY_OUT']) {
+    my ($n, $in) = @$v;
+    BOX('JACK', "$n separate out", 8, $y, 8, ["IN=$in"], ["NORM=${n}_SL"]);
+    BOX('SLIDER', "$n level", 34, $y, 8, ["TOP=${n}_SL", 'BOT=GND'], ["WIPER=${n}_W"]);
+    LBL("${n}_W", 54, $y, 'right'); W(54, $y, 56, $y); RH('~47k', 58, $y); W(60, $y, 64, $y); LBL('MIX', 64, $y, 'left');
+    $y += 6; }
+  TXT('CH and OH share the HH jack and slider (A)', 0, $y);
+}
+# Accent, mix amplifier, tone, volume: parts known, wiring not traced.
+sub output_stage {
+  TXT('ACCENT, MIX, TONE, VOLUME   parts read from the board (A), wiring not traced: shown as blocks', 0, -5, 1.8);
+  BOX('ACCENT', '2SK30A accent stage', 10, 0, 12, ['MIX=MIX', 'ACC=ACC', 'LEVEL=ACC_W'], ['OUT=MIX_ACC']);
+  BOX('SLIDER', 'ACC level', 10, 8, 8, ['TOP=ACC', 'BOT=GND'], ['WIPER=ACC_W']);
+  BOX('OPAMP', 'TA75558P 1/2: mix amplifier', 44, 0, 12, ['IN=MIX_ACC'], ['OUT=MIX_AMP']);
+  BOX('TONE', 'TONE pot + 15n (153K): treble cut', 78, 0, 14, ['IN=MIX_AMP'], ['OUT=TONE_OUT']);
+  BOX('OPAMP', 'TA75558P 2/2: output amplifier', 44, 8, 12, ['IN=TONE_OUT'], ['OUT=AMP_OUT']);
+  BOX('VOLUME', 'VOL./POWER pot with switch', 78, 8, 14, ['IN=AMP_OUT', 'BOT=GND'], ['OUT=OUTPUT_JACK']);
+  BOX('OUTJACK', 'OUT PUT jack', 112, 8, 10, ['TIP=OUTPUT_JACK', 'SLEEVE=GND'], []);
+}
+# Sequencer: DR-55 scheme with a second memory. Pin functions, not pin numbers.
+sub sequencer {
+  TXT('SEQUENCER   DR-55 scheme doubled (B)   pin functions shown; pin numbers and gate-level wiring not traced', 0, -6, 1.8);
+  my @addr = ('A0=STEP0', 'A1=STEP1', 'A5=STEP2', 'A6=STEP3', 'A2=RHY0', 'A3=RHY1', 'A4=RHY2', 'A7=BAR_B', 'RW=WRITE', 'CE=RUN');
+  BOX('TC5501P', 'TC5501P memory 1 (256 x 4)', 16, 0, 14, [@addr, 'DI1=WR_BD', 'DI2=WR_LT', 'DI3=WR_HT', 'DI4=WR_SD'], ['DO1=TRIG_BD', 'DO2=TRIG_LT', 'DO3=TRIG_HT', 'DO4=TRIG_SD']);
+  BOX('TC5501P', 'TC5501P memory 2 (256 x 4)', 16, 20, 14, [@addr, 'DI1=WR_CH', 'DI2=WR_OH', 'DI3=WR_CY', 'DI4=WR_ACC'], ['DO1=TRIG_CH', 'DO2=TRIG_OH', 'DO3=TRIG_CY', 'DO4=ACC']);
+  BOX('TC4520B', 'TC4520BP half B: step counter', 72, 0, 14, ['CLK=CLOCK', 'RESET=STEP_RST'], ['Q1=STEP0', 'Q2=STEP1', 'Q3=STEP2', 'Q4=STEP3']);
+  BOX('TC4520A', 'TC4520BP half A: bar counter', 72, 8, 14, ['CLK=STEP_RST', 'RESET=STOPPED'], ['Q1=BAR0', 'Q2=BAR1', 'Q3=BAR2', 'Q4=BAR3']);
+  BOX('STEPLEN', 'diode gate: reset at 16, or at 12 for rhythms 7 and 8', 72, 16, 14, ['Q3=STEP2', 'Q4=STEP3', 'SEL12=RHY_12'], ['RESET=STEP_RST']);
+  BOX('RHYSEL', 'RHYTHM SELECTION switch + diode matrix', 72, 23, 14, [], ['A2=RHY0', 'A3=RHY1', 'A4=RHY2', 'SEL12=RHY_12']);
+  BOX('VARSEL', 'VARIATION + FILL-IN switches, TC4584BP gates', 72, 31, 14, ['BAR0=BAR0', 'BAR1=BAR1', 'BAR2=BAR2', 'BAR3=BAR3'], ['A7=BAR_B']);
+  TXT('A: BAR_B low.  B: high.  AB: BAR0.  FILL-IN 4 / 8 / 16: high when BAR0..1 / BAR0..2 / BAR0..3 are all high (last bar of the cycle).', 56, 38);
+  BOX('CLOCK', 'TC4011UBP: tempo oscillator (TEMPO pot) + start/stop flip-flop', 72, 42, 14, ['START=KEY_START', 'STOP=KEY_STOP', 'TRIGIN=TRIG_IN'], ['CLOCK=CLOCK', 'RUN=RUN', 'STOPPED=STOPPED', 'TRIGOUT=TRIG_OUT']);
+  BOX('WRITE', 'WRITE mode: keys step the counter; SOUND switch routes the note to one data input', 72, 50, 14, ['NOTE=KEY_START', 'REST=KEY_STOP', 'MODE=MODE_WRITE'], ['WRITE=WRITE', 'BD=WR_BD', 'LT=WR_LT', 'HT=WR_HT', 'SD=WR_SD', 'CH=WR_CH', 'OH=WR_OH', 'CY=WR_CY', 'ACC=WR_ACC']);
+  BOX('PANEL', 'START, STOP keys, MODE switch, trigger jacks', 16, 40, 14, [], ['START=KEY_START', 'STOP=KEY_STOP', 'WRITE=MODE_WRITE', 'TRIGIN=TRIG_IN', 'TRIGOUT=TRIG_OUT']);
+  BOX('LED', 'DOWN BEAT LED: lit on step 1', 16, 50, 14, ['S0=STEP0', 'S1=STEP1', 'S2=STEP2', 'S3=STEP3'], []);
+  BOX('SQ', 'SQ jack: accent track', 16, 58, 14, ['IN=ACC'], []);
 }
 
 # ---------- sheet ----------
-TXT('StixMaster SM305: reconstruction of the Sound Master Stix Programma ST-305, sheet 1: sound generators', 10, 6, 2.5);
+TXT('StixMaster SM305: reconstruction of the Sound Master Stix Programma ST-305. Sheet 1 area: sound generators', 10, 6, 2.5);
 TXT('Values without a mark: Boss DR-55 service notes (Feb 21, 1980). Values with ~ : fitted to the sample recordings. See docs/technical.md for confidence per block.', 10, 9);
 ($OX, $OY) = (14, 26);  bass_drum('~47n');
 ($OX, $OY) = (104, 20); drum_cell('LT', 'LOW TOM   DR-55 SD cell (B)   127 Hz (C)', '~18n');
 ($OX, $OY) = (104, 54); drum_cell('HT', 'HI TOM   DR-55 SD cell (B)   174 Hz (C)', '~12n');
 ($OX, $OY) = (104, 88); drum_cell('SD', 'SNARE BODY   DR-55 SD cell (B)   247 Hz (C)   noise path: sheet 2', '~8.2n');
 ($OX, $OY) = (20, 66);  metal_source('~1.5n', '~1.5n', '~1.2n', '~1.2n', '~1n', '~1n');
-($OX, $OY) = (176, 26); metal_voice('CH', 'CLOSED HI-HAT   DR-55 hi-hat stage (B)   46 ms (C)', '18n', '6.8n');
-($OX, $OY) = (176, 62); metal_voice('OH', 'OPEN HI-HAT   same stage, long envelope   310 ms (C)', '~68n', '6.8n');
+($OX, $OY) = (176, 26); metal_voice('CH', 'CLOSED HI-HAT   DR-55 hi-hat stage (B)   46 ms (C)', '18n', '6.8n', 'HH_OUT');
+($OX, $OY) = (176, 62); metal_voice('OH', 'OPEN HI-HAT   same stage, long envelope   310 ms (C)', '~68n', '6.8n', 'HH_OUT');
 ($OX, $OY) = (176, 98); metal_voice('CY', 'CYMBAL   second coil near 9 kHz, 544 ms to -20 dB (C)', '~220n', '~6.8n');
 
-my $out = "(kicad_sch (version 20230121) (generator eeschema)\n (uuid $ROOT)\n (paper \"A2\")\n"
-  . ' (title_block (title "StixMaster SM305 - sound generators") (rev "0.1") (company "Contenu") (comment 1 "Reconstruction: no factory schematic exists"))' . "\n"
+TXT('Sheet 2 area: supply, noise, snare gate, outputs, accent, mix, tone', 10, 140, 2.5);
+($OX, $OY) = (14, 152);  noise_gen();
+($OX, $OY) = (64, 158);  snare_gate();
+($OX, $OY) = (130, 152); output_rows();
+($OX, $OY) = (14, 204);  output_stage();
+($OX, $OY) = (150, 204); supply();
+
+TXT('Sheet 3 area: sequencer', 250, 14, 2.5);
+($OX, $OY) = (254, 30);  sequencer();
+
+my $out = "(kicad_sch (version 20230121) (generator eeschema)\n (uuid $ROOT)\n (paper \"A0\")\n"
+  . ' (title_block (title "StixMaster SM305 - reconstruction") (rev "0.1") (company "Contenu") (comment 1 "Reconstruction: no factory schematic exists"))' . "\n"
   . " (lib_symbols\n" . libsyms() . " )\n " . join("\n ", @body) . "\n (sheet_instances (path \"/\" (page \"1\")))\n)\n";
 my $dir = 'hardware/kicad'; mkdir 'hardware'; mkdir $dir;
 open my $f, '>:raw', "$dir/stixmaster.kicad_sch" or die $!; print $f $out; close $f;
+(my $lib = libsyms()) =~ s/"sm:/"/g;
+open $f, '>:raw', "$dir/sm.kicad_sym" or die $!; print $f "(kicad_symbol_lib (version 20220914) (generator kicad_symbol_editor)\n$lib)\n"; close $f;
+open $f, '>:raw', "$dir/sym-lib-table" or die $!; print $f "(sym_lib_table\n  (version 7)\n  (lib (name \"sm\")(type \"KiCad\")(uri \"\${KIPRJMOD}/sm.kicad_sym\")(options \"\")(descr \"StixMaster reconstruction symbols\"))\n)\n"; close $f;
 open $f, '>:raw', "$dir/stixmaster.kicad_pro" or die $!; print $f "{\n  \"meta\": { \"filename\": \"stixmaster.kicad_pro\", \"version\": 1 }\n}\n"; close $f;
 my ($o, $c) = (($out =~ tr/(//), ($out =~ tr/)//));
 printf "wrote %s/stixmaster.kicad_sch: %d bytes, %d items, parens %d/%d %s\n", $dir, length $out, scalar @body, $o, $c, $o == $c ? 'balanced' : 'UNBALANCED';
