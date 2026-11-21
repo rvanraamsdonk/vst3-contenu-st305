@@ -291,3 +291,15 @@ against 60 to 68 / 29 to 39; CY 40 / 59 against 36 / 63. Snare, 200 Hz to 1 kHz:
 Left for calibration (phase 6): the six oscillator frequencies (the model's strongest lines sit lower than the
 recorded 6.9 to 8.3 kHz lines), accent depth, tone curve end points, slider law, relative voice levels,
 whether a closed hi-hat cuts an open one (off for now).
+
+## 11. Sequencer model (phase 3)
+
+Code: `dsp/StixSequencer.h` (memory of 8 x 2 x 16 bytes, one bit per track; step and bar counters; variation and
+fill-in; write mode; CLEAR) and `dsp/FactoryRhythms.h` (the five printed rhythms, compared row by row with
+section 3.1 by script: 40 rows, 0 differences). Tests in `tests/engine_tests.cpp`: rhythm 1 plays as printed;
+fill-in 4 gives A A A B and fill-in 8 gives seven A then B; AB alternates; the 12-step bar wraps after 12
+clocks; dial 12.5 gives a 133.3 ms step; write mode enters one step per press, wraps to step 1, keeps other
+tracks, continues into bar B in AB; CLEAR empties the bar.
+
+Tempo dial law: `bpm = 112.5 x 1.0829^(dial - 12.5)`, about 45 bpm at 1 and 204 bpm at 20. Only the point at
+12.5 is measured; the rest is an assumption until a second point is known.

@@ -1,8 +1,10 @@
 // Engine tests against the figures measured from the recordings (docs/technical.md 4.1).
 #include "../dsp/StixMix.h"
+#include "../dsp/FactoryRhythms.h"
 
 #include <algorithm>
 #include <cstdio>
+#include <string>
 #include <vector>
 
 using namespace stix;
@@ -118,6 +120,56 @@ int main()
         within ("mix: accent gain dB at ACC 10", 20.0 * std::log10 (acc / plain), 5.0, 7.0);
         const double soft = level (false, true, 1, CH, outHH), hard = level (false, true, 20, CH, outHH);
         within ("mix: hi-hat loss at tone soft, dB", 20.0 * std::log10 (hard / soft), 6.0, 40.0);
+    }
+
+    // ---- sequencer ----
+    {
+        auto same = [] (const char* what, bool ok) { check (ok, what, ok ? 1.0 : 0.0, 1.0, 1.0); };
+
+        Sequencer seq; loadFactoryRhythms (seq.memory);
+        // Factory rhythm 1, bar A: bass drum on steps 1, 7, 9, 15; snare on 5 and 13; closed hi-hat on the odd steps.
+        seq.rhythm = 0; seq.variation = varA; seq.start();
+        std::string bdRow, sdRow, chRow;
+        for (int i = 0; i < 16; ++i) { const uint8_t b = seq.clock(); bdRow += (b >> BD) & 1 ? 'x' : '.'; sdRow += (b >> SD) & 1 ? 'x' : '.'; chRow += (b >> CH) & 1 ? 'x' : '.'; }
+        same ("seq: rhythm 1 A bass drum", bdRow == "x.....x.x.....x.");
+        same ("seq: rhythm 1 A snare", sdRow == "....x.......x...");
+        same ("seq: rhythm 1 A closed hi-hat", chRow == "x.x.x.x.x.x.x.x.");
+
+        // Fill-in on 4: bars A A A B, repeating. Bar B of rhythm 1 has the cymbal on step 5, bar A has none.
+        seq.variation = varFillIn; seq.fillInBars = 4; seq.start();
+        std::string bars;
+        for (int bar = 0; bar < 8; ++bar) { bool cy = false; for (int i = 0; i < 16; ++i) cy |= (seq.clock() >> CY) & 1; bars += cy ? 'B' : 'A'; }
+        same ("seq: fill-in 4 gives AAABAAAB", bars == "AAABAAAB");
+        seq.fillInBars = 8; seq.start(); bars.clear();
+        for (int bar = 0; bar < 16; ++bar) { bool cy = false; for (int i = 0; i < 16; ++i) cy |= (seq.clock() >> CY) & 1; bars += cy ? 'B' : 'A'; }
+        same ("seq: fill-in 8 gives 7 x A then B", bars == "AAAAAAABAAAAAAAB");
+
+        // AB alternates; rhythm 3 has the cymbal only in bar A.
+        seq.rhythm = 2; seq.variation = varAB; seq.start(); bars.clear();
+        for (int bar = 0; bar < 4; ++bar) { bool cy = false; for (int i = 0; i < 16; ++i) cy |= (seq.clock() >> CY) & 1; bars += cy ? 'A' : 'B'; }
+        same ("seq: AB alternates", bars == "ABAB");
+
+        // Position 7 has 12 steps: the down beat returns after 12 clocks.
+        seq.rhythm = 6; seq.variation = varA; seq.start();
+        for (int i = 0; i < 12; ++i) seq.clock();
+        same ("seq: 12-step bar wraps after 12", seq.downBeat());
+        within ("seq: step length at dial 12.5, ms", stepSeconds (tempoDialToBpm (12.5)) * 1000.0, 133.2, 133.5);
+
+        // Write mode: an empty position, notes and rests one per press, wraps to step 1, CLEAR empties the bar.
+        seq.rhythm = 4; seq.variation = varA; seq.beginWrite();
+        for (int i = 0; i < 16; ++i) seq.write (BD, i % 4 == 0);
+        same ("seq: write wraps to step 1 after 16", seq.writeOnDownBeat());
+        for (int i = 0; i < 16; ++i) seq.write (SD, i == 4 || i == 12);
+        std::string w; for (int i = 0; i < 16; ++i) w += seq.memory.get (4, 0, i, BD) ? 'x' : '.';
+        same ("seq: written bass drum", w == "x...x...x...x...");
+        same ("seq: second track keeps the first", seq.memory.get (4, 0, 4, BD) && seq.memory.get (4, 0, 4, SD));
+        seq.clear();
+        bool empty = true; for (int i = 0; i < 16; ++i) empty &= seq.memory.step[4][0][i] == 0;
+        same ("seq: CLEAR empties the bar", empty);
+        seq.variation = varAB; seq.beginWrite();
+        for (int i = 0; i < 16; ++i) seq.write (CY, i == 0);
+        seq.write (CY, true);
+        same ("seq: AB write continues into bar B", seq.memory.get (4, 1, 0, CY) && seq.writeBarIndex() == 1);
     }
 
     std::printf (failures ? "\n%d test(s) failed\n" : "\nall tests passed\n", failures);

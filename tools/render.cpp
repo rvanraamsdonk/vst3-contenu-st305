@@ -1,6 +1,7 @@
 // Renders the voices to WAV files without a host:  render <output folder>
-// One file per voice, plus demo.wav: two bars of factory rhythm 1 at 112.5 bpm with the panel settings of the reference recording.
+// One file per voice, plus demo.wav: four bars of factory rhythm 1 with fill-in at 112.5 bpm with the panel settings of the reference recording.
 #include "../dsp/StixMix.h"
+#include "../dsp/FactoryRhythms.h"
 
 #include <cstdio>
 #include <string>
@@ -40,19 +41,20 @@ int main (int argc, char** argv)
         writeWav (dir + "/" + names[v] + ".wav", s, sr);
     }
 
-    // Factory rhythm 1, bar A twice (docs/technical.md 3.1).
-    const char* rows[numVoices] = { "x.....x.x.....x.", "................", "................", "....x.......x...", "x.x.x.x.x.x.x.x.", "..........x.....", "................" };
+    // Factory rhythm 1 with FILL-IN on 4: bars A A A B, at the panel settings of the reference recording.
+    Sequencer seq; loadFactoryRhythms (seq.memory); seq.rhythm = 0; seq.variation = varFillIn; seq.fillInBars = 4; seq.start();
     Voices voices; voices.prepare (sr);
     Mix mix; mix.panel.slider = { 9.5, 9.5, 9.5, 9.0, 8.0, 7.5 }; mix.panel.volume = 9.0; mix.panel.tone = 17.0; mix.prepare (sr);
-    const double step = 0.13333; std::vector<double> s ((size_t) (sr * step * 34));
+    const double step = stepSeconds (tempoDialToBpm (12.5)); std::vector<double> s ((size_t) (sr * step * 66));
     std::array<double, numOutputs> a {}, sep {};
     int next = 0;
     for (size_t i = 0; i < s.size(); ++i)
     {
-        if (next < 32 && i >= (size_t) (next * step * sr))
+        if (next < 64 && i >= (size_t) (next * step * sr))
         {
-            mix.setAccent (false);
-            for (int v = 0; v < numVoices; ++v) if (rows[v][next % 16] == 'x') voices.trigger ((Voice) v);
+            const uint8_t bits = seq.clock();
+            mix.setAccent ((bits >> accentTrack) & 1);
+            for (int v = 0; v < numVoices; ++v) if ((bits >> v) & 1) voices.trigger ((Voice) v);
             ++next;
         }
         voices.tick (a);
