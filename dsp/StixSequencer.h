@@ -4,6 +4,8 @@
 
 #include "StixVoices.h"
 
+#include <atomic>
+
 namespace stix
 {
 inline constexpr int numRhythms = 8, numBars = 2, maxSteps = 16;
@@ -12,18 +14,37 @@ inline constexpr int numTracks = 8;
 
 enum Variation { varA, varB, varAB, varFillIn };
 
-// Two 256 x 4 memories: one byte per step, one bit per track.
+// Two 256 x 4 memories: one byte per step, one bit per track. The editor and the audio thread both reach it, so every
+// step is an atomic byte: edits from the interface land whole and never tear what the audio thread reads.
 struct Memory
 {
-    uint8_t step[numRhythms][numBars][maxSteps] {};
+    static constexpr int size = numRhythms * numBars * maxSteps;
 
-    bool get (int rhythm, int bar, int s, int track) const { return (step[rhythm][bar][s] >> track) & 1; }
+    Memory() = default;
+    Memory (const Memory& other) { copyFrom (other); }
+    Memory& operator= (const Memory& other) { copyFrom (other); return *this; }
+
+    uint8_t bits (int rhythm, int bar, int s) const { return cell (rhythm, bar, s).load (std::memory_order_relaxed); }
+    void setBits (int rhythm, int bar, int s, uint8_t v) { cell (rhythm, bar, s).store (v, std::memory_order_relaxed); }
+    bool get (int rhythm, int bar, int s, int track) const { return (bits (rhythm, bar, s) >> track) & 1; }
     void set (int rhythm, int bar, int s, int track, bool on)
     {
-        auto& b = step[rhythm][bar][s];
-        b = (uint8_t) (on ? (b | (1 << track)) : (b & ~(1 << track)));
+        auto& b = cell (rhythm, bar, s);
+        if (on) b.fetch_or ((uint8_t) (1 << track), std::memory_order_relaxed);
+        else b.fetch_and ((uint8_t) ~(1 << track), std::memory_order_relaxed);
     }
-    void clearBar (int rhythm, int bar) { for (auto& b : step[rhythm][bar]) b = 0; }
+    void clearBar (int rhythm, int bar) { for (int s = 0; s < maxSteps; ++s) setBits (rhythm, bar, s, 0); }
+    void clearAll() { for (auto& b : step) b.store (0, std::memory_order_relaxed); }
+
+    // The whole memory as 256 bytes, for saving with the project, and back.
+    std::array<uint8_t, size> save() const { std::array<uint8_t, size> a {}; for (int i = 0; i < size; ++i) a[(size_t) i] = step[i].load (std::memory_order_relaxed); return a; }
+    void restore (const uint8_t* data) { for (int i = 0; i < size; ++i) step[i].store (data[i], std::memory_order_relaxed); }
+
+private:
+    std::atomic<uint8_t>& cell (int r, int b, int s) { return step[(r * numBars + b) * maxSteps + s]; }
+    const std::atomic<uint8_t>& cell (int r, int b, int s) const { return step[(r * numBars + b) * maxSteps + s]; }
+    void copyFrom (const Memory& o) { for (int i = 0; i < size; ++i) step[i].store (o.step[i].load (std::memory_order_relaxed), std::memory_order_relaxed); }
+    std::atomic<uint8_t> step[size] {};
 };
 
 // Rhythm positions 1 to 6 (index 0 to 5) have 16 steps a bar, 7 and 8 have 12. The step clock is the same.
@@ -73,7 +94,7 @@ public:
     {
         const int n = stepsPerBar (rhythm);
         if (stepIndex >= n) stepIndex = 0;
-        const uint8_t bits = memory.step[rhythm][currentBar()][stepIndex];
+        const uint8_t bits = memory.bits (rhythm, currentBar(), stepIndex);
         if (++stepIndex >= n) { stepIndex = 0; ++barCount; }
         return bits;
     }
@@ -90,7 +111,7 @@ public:
     uint8_t write (int track, bool note)
     {
         memory.set (rhythm, writeBar, writeStep, track, note);
-        const uint8_t bits = memory.step[rhythm][writeBar][writeStep];
+        const uint8_t bits = memory.bits (rhythm, writeBar, writeStep);
         if (++writeStep >= stepsPerBar (rhythm))
         {
             writeStep = 0;

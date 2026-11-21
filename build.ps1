@@ -81,6 +81,16 @@ if (-not $NoTests) {
     Step 'Tests'
     ctest --test-dir build -C Release --output-on-failure
     if ($LASTEXITCODE) { Fail 'tests' }
+
+    # Plugin validation (pluginval, strictness 5) when it is on this PC: a failure stops the install.
+    $pluginval = @("$env:PLUGINVAL", (Join-Path (Split-Path $repo -Parent) 'tools\pluginval\pluginval.exe')) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+    if ($pluginval) {
+        Step 'Validate'
+        & $pluginval --strictness-level 5 --skip-gui-tests --validate $built | Select-Object -Last 3
+        if ($LASTEXITCODE) { Fail 'pluginval' }
+    } else {
+        Write-Host 'pluginval not found: validation skipped (set PLUGINVAL or put it in tools\pluginval beside the repository folder).'
+    }
 }
 
 Step 'Install'

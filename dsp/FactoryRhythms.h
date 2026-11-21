@@ -56,7 +56,7 @@ inline constexpr int factoryRowTrack[8] = { accentTrack, CY, OH, CH, SD, HT, LT,
 
 inline void loadFactoryRhythms (Memory& m)
 {
-    m = Memory {};
+    m.clearAll();
     for (const auto& r : factoryRhythms)
     {
         const int rhythm = r.position - 1, n = stepsPerBar (rhythm);

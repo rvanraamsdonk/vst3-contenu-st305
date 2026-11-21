@@ -39,6 +39,7 @@ APVTS::ParameterLayout StixMasterProcessor::layout()
     l.add (std::make_unique<B> (id (ids::hostSync), "Follow host", true));
     l.add (std::make_unique<F> (id (ids::tuneLT), "Low tom tuning", juce::NormalisableRange<float> (120.0f, 155.0f, 0.1f), 138.0f));
     l.add (std::make_unique<F> (id (ids::tuneHT), "High tom tuning", juce::NormalisableRange<float> (165.0f, 195.0f, 0.1f), 180.0f));
+    l.add (std::make_unique<C> (id (ids::twelveStep), "12-step bars", juce::StringArray { "3/4 bars, as the unit", "Triplets in 4/4" }, 0));
     l.add (std::make_unique<F> (id (ids::accentVelocity), "Accent velocity", juce::NormalisableRange<float> (1.0f, 127.0f, 1.0f), 100.0f));
     return l;
 }
@@ -132,8 +133,13 @@ void StixMasterProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     wasRunning = run;
     if (! (sync && hostPlaying)) lastHostStep = -1;
 
-    const double hostSamplesPerStep = sr * 15.0 / juce::jmax (20.0, hostBpm);
-    const double freeSamplesPerStep = sr * stepSeconds (tempoDialToBpm (value (ids::tempo)));
+    // 12-step rhythms as triplets: twelve steps fill one 4/4 bar, so each step is a third of a beat
+    const bool triplets = stepsPerBar (sequencer.rhythm) == 12 && (int) value (ids::twelveStep) == 1;
+    const double stepsPerBeat = triplets ? 3.0 : 4.0;
+    const double hostSamplesPerStep = sr * 60.0 / stepsPerBeat / juce::jmax (20.0, hostBpm);
+    const double freeSamplesPerStep = sr * stepSeconds (tempoDialToBpm (value (ids::tempo))) * (triplets ? 4.0 / 3.0 : 1.0);
+    transport.store (writing ? 3 : (sync && hostPlaying) ? 2 : run ? 1 : 0);
+    shownBpm.store ((float) ((sync && hostPlaying) ? hostBpm : tempoDialToBpm (value (ids::tempo))));
 
     auto midiIt = midi.begin();
     std::array<double, numOutputs> v {}, sep {};
@@ -163,7 +169,7 @@ void StixMasterProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
         }
         else if (sync && hostPlaying)
         {
-            const long long step = (long long) std::floor (hostPpq * 4.0 + (double) i / hostSamplesPerStep + 1.0e-9);
+            const long long step = (long long) std::floor (hostPpq * stepsPerBeat + (double) i / hostSamplesPerStep + 1.0e-9);
             if (step != lastHostStep && step >= 0)
             {
                 lastHostStep = step;
@@ -197,7 +203,11 @@ void StixMasterProcessor::getStateInformation (juce::MemoryBlock& dest)
     auto state = apvts.copyState();
     state.setProperty ("editorWidth", editorWidth.load(), nullptr);
     state.setProperty ("showGrid", showGrid.load(), nullptr);
-    state.setProperty ("memory", juce::MemoryBlock (sequencer.memory.step, sizeof (sequencer.memory.step)).toBase64Encoding(), nullptr);
+    const auto bytes = sequencer.memory.save();
+    state.setProperty ("memory", juce::MemoryBlock (bytes.data(), bytes.size()).toBase64Encoding(), nullptr);
+    // START/STOP is not part of the project: a project never opens already running
+    for (int i = state.getNumChildren(); --i >= 0;)
+        if (state.getChild (i).getProperty ("id").toString() == ids::run) state.removeChild (i, nullptr);
     if (auto xml = state.createXml()) copyXmlToBinary (*xml, dest);
 }
 
@@ -208,11 +218,12 @@ void StixMasterProcessor::setStateInformation (const void* data, int size)
         auto state = juce::ValueTree::fromXml (*xml);
         if (! state.isValid()) return;
         juce::MemoryBlock mem;
-        if (mem.fromBase64Encoding (state.getProperty ("memory").toString()) && mem.getSize() == sizeof (sequencer.memory.step))
-            std::memcpy (sequencer.memory.step, mem.getData(), mem.getSize());
+        if (mem.fromBase64Encoding (state.getProperty ("memory").toString()) && mem.getSize() == (size_t) Memory::size)
+            sequencer.memory.restore (static_cast<const uint8_t*> (mem.getData()));
         editorWidth.store (juce::jlimit (600, 2200, (int) state.getProperty ("editorWidth", 880)));
         showGrid.store ((bool) state.getProperty ("showGrid", false));
         apvts.replaceState (state);
+        if (auto* p = apvts.getParameter (ids::run); p != nullptr && p->getValue() > 0.5f) p->setValueNotifyingHost (0.0f);
     }
 }
 

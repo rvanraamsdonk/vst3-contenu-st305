@@ -179,7 +179,7 @@ int main()
         same ("seq: written bass drum", w == "x...x...x...x...");
         same ("seq: second track keeps the first", seq.memory.get (4, 0, 4, BD) && seq.memory.get (4, 0, 4, SD));
         seq.clear();
-        bool empty = true; for (int i = 0; i < 16; ++i) empty &= seq.memory.step[4][0][i] == 0;
+        bool empty = true; for (int i = 0; i < 16; ++i) empty &= seq.memory.bits (4, 0, i) == 0;
         same ("seq: CLEAR empties the bar", empty);
         seq.variation = varAB; seq.beginWrite();
         for (int i = 0; i < 16; ++i) seq.write (CY, i == 0);

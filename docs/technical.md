@@ -379,3 +379,18 @@ Fonts in `third_party/fonts` (SIL OFL). Check without a host: `ui_snapshot <out.
   - Headroom: output stage linear to 0.6, soft knee above, never reaching 1.0; `outputGain` 0.3. Peaks: -5.5 dBFS at
     the reference panel settings, -3.0 dBFS with everything at maximum (was +3.9 dBFS).
   - CPU: coefficients are now computed when settings change; 0.3 % of one core with all voices retriggered every step.
+
+## 15. Robustness and tests (remediation package 3)
+
+- Pattern memory: one atomic byte per step, so the editor (grid, restore) and project loading never tear what the
+  audio thread reads.
+- START/STOP is not saved with the project. The readout names the clock: HOST with the host's tempo, FREE RUN or
+  STOPPED with the TEMPO dial's tempo, or WRITE.
+- 12-step rhythms (7 and 8), setting "Rhythms 7 and 8": "3/4 bars, as the unit" (12 sixteenths a bar) or
+  "Triplets in 4/4" (12 steps fill one 4/4 bar, a third of a beat each), in host sync and free run.
+- Editor sources: `plugin/PluginEditor.cpp` (knobs, slide pots, panel, window) with `plugin/ui/Style.h`
+  (photo coordinates, colours, printed artwork), `PanelParts.h` (slide switches, keys, top-bar keys), `StepGrid.h`,
+  `SettingsSheet.h`. The unused Michroma face is gone.
+- Tests: `engine_tests` (voices, mix, sequencer) and `plugin_tests` (state with patterns, START/STOP not restored,
+  bus layouts, host-sync stepping, triplets, MIDI notes, separate outputs), both in ctest. `build.ps1` then runs
+  pluginval at strictness 5 when it finds it (`PLUGINVAL` or `tools\pluginval beside the repository folder`); a failure stops the install.

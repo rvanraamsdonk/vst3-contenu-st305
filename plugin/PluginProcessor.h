@@ -30,6 +30,7 @@ namespace ids
     inline constexpr const char* tuneLT = "tuneLT";         // Hz
     inline constexpr const char* tuneHT = "tuneHT";         // Hz
     inline constexpr const char* accentVelocity = "accentVelocity";
+    inline constexpr const char* twelveStep = "twelveStep";   // 12-step rhythms: 3/4 bars as the unit, or triplets in 4/4
 }
 
 class StixMasterProcessor : public juce::AudioProcessor
@@ -73,6 +74,8 @@ public:
     std::atomic<int> editorWidth { 880 };      // 80 percent: the size the panel opens at
     std::atomic<bool> showGrid { false };
     std::atomic<int> midiActivity { 0 };      // set on incoming MIDI, counted down by the editor (the MIDI LED)
+    std::atomic<int> transport { 0 };          // 0 stopped, 1 free run, 2 following the host, 3 write mode
+    std::atomic<float> shownBpm { 112.5f };
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();

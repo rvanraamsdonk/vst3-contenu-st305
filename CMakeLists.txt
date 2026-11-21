@@ -58,10 +58,8 @@ juce_add_binary_data(StixMasterFonts HEADER_NAME FontData.h NAMESPACE FontData S
     third_party/fonts/Inter-SemiBold.ttf
     third_party/fonts/InterDisplay-SemiBold.ttf
     third_party/fonts/JetBrainsMono-Medium.ttf
-    third_party/fonts/Michroma-Regular.ttf
     third_party/fonts/Inter-OFL.txt
-    third_party/fonts/JetBrainsMono-OFL.txt
-    third_party/fonts/Michroma-OFL.txt)
+    third_party/fonts/JetBrainsMono-OFL.txt)
 set_target_properties(StixMasterFonts PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
 
 target_sources(StixMaster PRIVATE
@@ -108,3 +106,23 @@ if(STIXMASTER_BUILD_SNAPSHOT)
         JucePlugin_Build_Standalone=1)
     target_link_libraries(ui_snapshot PRIVATE StixMasterFonts juce::juce_audio_utils juce::juce_recommended_config_flags)
 endif()
+
+# ---- Plugin tests (ctest) ----
+juce_add_console_app(plugin_tests PRODUCT_NAME "plugin_tests")
+target_sources(plugin_tests PRIVATE
+    tests/plugin_tests.cpp
+    plugin/PluginProcessor.cpp
+    plugin/PluginEditor.cpp
+    contenu/ui/Brand.cpp
+    contenu/ui/Deck.cpp
+    contenu/ui/Standalone.cpp)
+target_include_directories(plugin_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(plugin_tests PRIVATE STIXMASTER_COMMIT="${STIXMASTER_COMMIT}"
+    JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=1
+    JucePlugin_Name="StixMaster" JucePlugin_Desc="StixMaster" JucePlugin_Manufacturer="Contenu"
+    JucePlugin_ManufacturerCode=0x436e746e JucePlugin_PluginCode=0x536d3335
+    JucePlugin_IsSynth=1 JucePlugin_WantsMidiInput=1 JucePlugin_ProducesMidiOutput=0 JucePlugin_IsMidiEffect=0
+    JucePlugin_VersionCode=0x100 JucePlugin_VersionString="${PROJECT_VERSION}"
+    JucePlugin_Build_Standalone=1)
+target_link_libraries(plugin_tests PRIVATE StixMasterFonts juce::juce_audio_utils juce::juce_recommended_config_flags)
+add_test(NAME plugin_tests COMMAND plugin_tests)
