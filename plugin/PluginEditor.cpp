@@ -810,6 +810,21 @@ static void showLicences (juce::Component* centreAround)
     options.launchAsync();
 }
 
+// The manual sits beside the plugin (Common Files\VST3\StixMaster) or, in a build tree, in docs.
+static juce::File findManual()
+{
+    const juce::String name ("StixMaster-Manual.pdf");
+    auto folder = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getParentDirectory();
+    for (int level = 0; level < 6 && folder.isDirectory(); ++level)
+    {
+        for (const auto& candidate : { folder.getChildFile (name), folder.getChildFile ("docs").getChildFile (name) })
+            if (candidate.existsAsFile())
+                return candidate;
+        folder = folder.getParentDirectory();
+    }
+    return {};
+}
+
 void StixMasterEditor::showMenu (juce::Component& target)
 {
     juce::Component::SafePointer<StixMasterEditor> safe (this);
@@ -822,6 +837,13 @@ void StixMasterEditor::showMenu (juce::Component& target)
     menu.addSubMenu ("Size", size);
     menu.addSeparator();
     contenu::standalone::addMenuItems (menu, stixMasterProduct(), this);   // the standalone app only
+    menu.addItem ("Owner's manual", [safe]
+    {
+        if (const auto manual = findManual(); manual.existsAsFile()) manual.startAsProcess();
+        else if (safe != nullptr)
+            juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::InfoIcon, "Owner's manual",
+                                                    "The owner's manual is not installed. build.cmd puts it next to the plugin.", "OK", safe.getComponent());
+    });
     menu.addItem ("About StixMaster", [safe]
     {
         if (safe != nullptr) contenu::brand::showAbout (stixMasterProduct(), safe.getComponent(), [safe] { showLicences (safe.getComponent()); });

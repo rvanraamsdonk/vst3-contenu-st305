@@ -1,10 +1,11 @@
 # StixMaster SM305: technical document
 
 Reconstruction of the Sound Master Stix Programma ST-305 drum machine. No factory schematic exists. This
-document and the KiCad schematic in `hardware/kicad/` are built up as the analysis progresses; nothing is
-coded until the analysis is complete and approved.
+document and the KiCad schematic in `hardware/kicad/` (print: `docs/schematic.pdf`) record how it was done and why.
+Owner's manual: `docs/StixMaster-Manual.pdf`.
 
-Status 2026-11-21: plan approved. Analysis complete as far as the sources allow; schematic drawn and rule-checked. See section 9 for what is open.
+Status 2026-11-21, version 0.1: analysis complete as far as the sources allow; instrument built, calibrated where the
+sources allow, tested. Sections 1 to 8: the analysis. 9 to 14: the instrument as built. 15: calibration. 16: open.
 
 ## 1. Sources
 
@@ -17,7 +18,7 @@ to it). The tools that measured them are in `tools/analysis`.
 | French manual, 10 pages, cleaner scan (`manuals/st-305-manual-fr.pdf`) | same, plus readable factory rhythms (page 7) and more detail on accent and outputs |
 | 12 board photos (`photos/board/`) | component side overview (board-170952), solder side overview (board-171030), close-ups, spares list |
 | 8 product photos (`photos/unit/`) | panel layout, colours, rear jacks; `panel-straight-on.jpg` is the layout reference |
-| Sample set 1, 20 recordings (`audio/hits-set1/`) | BD, LT, HT, SD, CH, OH, CY struck soft, medium, hard (trigger strength, not the TONE knob: see section 14). 14 unpack; CY x3, HT-soft, LT-hard, LT-soft are damaged |
+| Sample set 1, 20 recordings (`audio/hits-set1/`) | BD, LT, HT, SD, CH, OH, CY struck soft, medium, hard (trigger strength, not the TONE knob: see section 15). 14 unpack; CY x3, HT-soft, LT-hard, LT-soft are damaged |
 | Sample set 2, 7 single hits (`audio/hits-set2/`: `kick1`, `LoTom1`, `HiTom1`, `Snare1`, `CH1`, `OH1`, `Cymbal1`, mono, normalised) | one take per voice from another recording chain or unit, including the cymbal |
 | Two long recordings (`audio/patterns/group-a-variation-a.wav`, `group-a-fill-in-4.wav`, Cubase exports, 24 bit, 66 s and 129 s) | eight rhythms played in context at 112.5 bpm (step 133.3 ms); not the factory rhythms |
 | Boss DR-55 service notes, Feb 21 1980 (`dr-55/boss-dr-55-service-notes-1980.pdf`) | full schematic, parts list, board layout, voice specifications: the reference design |
@@ -248,19 +249,7 @@ sheet with three areas. A PDF print is in `docs/schematic.pdf`. Checked with KiC
 Photos were enlarged tile by tile; the solder side was mirrored to lie over the component side. Recordings
 were analysed for pitch (zero crossings), decay (2 ms RMS envelope) and spectrum (15 Hz steps, 3 to 13 kHz).
 
-## 9. Open
-
-1. Pad-to-pad trace of the jack columns: not possible from the present photos (section 6.1). Part counts per
-   column agree with the DR-55 cells; with better photos the topology can be confirmed part by part.
-2. Logic area: which memory holds which tracks, what the second TC4584BP does. Same limit; behaviour is fully
-   specified by the manuals, so this affects the schematic only, not the plugin.
-3. Read more resistor and capacitor values where the close-ups allow.
-4. Factory rhythms (section 3.1): position 1 checked against its staff notation and agrees; the others to be
-   checked the same way when they are entered as code.
-5. Step-by-step transcription of the two long recordings (voices in context, accent depth, hi-hat choke).
-6. Schematic: the block-level parts of sheets 2 and 3 can only become component level with better board photos.
-
-## 10. Engine model (phase 2)
+## 9. Engine model
 
 Code: `dsp/StixVoices.h`, `dsp/StixMix.h`. Tests: `tests/engine_tests.cpp`. Renders: `tools/render.cpp`
 (`build\Release\render.exe out` writes one WAV per voice and `demo.wav`).
@@ -290,14 +279,14 @@ Test results (48 kHz), with the measured range each must fall in:
 | CH decay to -20 dB | 56 ms | 46 to 58 |
 | OH decay to -20 dB | 310 ms | 310 |
 | CY decay to -20 dB | 540 ms | 544 |
-| Accent at ACC 10 | 6 dB | not measurable from the sources (section 14) |
+| Accent at ACC 10 | 6 dB | not measurable from the sources (section 15) |
 
 Band balance of the renders against the recordings (share of energy, 4 to 9 kHz / 9 to 18 kHz): CH 74 / 23
 against 60 to 68 / 29 to 39; CY 40 / 59 against 36 / 63. Snare, 200 Hz to 1 kHz: 43 against 44.
 
-Calibration since: section 14.
+Calibration since: section 15.
 
-## 11. Sequencer model (phase 3)
+## 10. Sequencer model
 
 Code: `dsp/StixSequencer.h` (memory of 8 x 2 x 16 bytes, one bit per track; step and bar counters; variation and
 fill-in; write mode; CLEAR) and `dsp/FactoryRhythms.h` (the five printed rhythms, compared row by row with
@@ -309,7 +298,7 @@ tracks, continues into bar B in AB; CLEAR empties the bar.
 Tempo dial law: `bpm = 112.5 x 1.0829^(dial - 12.5)`, about 45 bpm at 1 and 204 bpm at 20. Only the point at
 12.5 is measured; the rest is an assumption until a second point is known.
 
-## 12. Plugin (phase 4)
+## 11. Plugin
 
 Code: `plugin/PluginProcessor.h/.cpp`. Validated with pluginval at strictness 5.
 
@@ -327,7 +316,7 @@ Code: `plugin/PluginProcessor.h/.cpp`. Validated with pluginval at strictness 5.
 - State: all parameters and the pattern memory are saved with the project.
 - Editor: the host-style list of controls for now; the instrument's panel is phase 5.
 
-## 13. Interface (phase 5)
+## 12. Interface
 
 Code: `plugin/PluginEditor.h/.cpp`, the Contenu kit in `contenu/` (copied from Scoundrel; one line added to
 `contenu/ui/Tokens.h` for the StixMaster dot colour, violet, which the other Contenu repos do not have yet).
@@ -352,7 +341,37 @@ Fonts in `third_party/fonts` (SIL OFL). Check without a host: `ui_snapshot <out.
 - START and STOP: in PLAY they start and stop the internal clock (with follow host on, the host's transport
   runs the rhythm while it plays); in WRITE they enter a note or a rest.
 
-## 14. Calibration log (phase 6)
+## 13. Robustness and tests
+
+- Pattern memory: one atomic byte per step, so the editor (grid, restore) and project loading never tear what the
+  audio thread reads.
+- START/STOP is not saved with the project. The readout names the clock: HOST with the host's tempo, FREE RUN or
+  STOPPED with the TEMPO dial's tempo, or WRITE.
+- 12-step rhythms (7 and 8), setting "Rhythms 7 and 8": "3/4 bars, as the unit" (12 sixteenths a bar) or
+  "Triplets in 4/4" (12 steps fill one 4/4 bar, a third of a beat each), in host sync and free run.
+- Editor sources: `plugin/PluginEditor.cpp` (knobs, slide pots, panel, window) with `plugin/ui/Style.h`
+  (photo coordinates, colours, printed artwork), `PanelParts.h` (slide switches, keys, top-bar keys), `StepGrid.h`,
+  `SettingsSheet.h`. The unused Michroma face is gone.
+- Tests: `engine_tests` (voices, mix, sequencer) and `plugin_tests` (state with patterns, START/STOP not restored,
+  bus layouts, host-sync stepping, triplets, MIDI notes, separate outputs), both in ctest. `build.ps1` then runs
+  pluginval at strictness 5 when it finds it (`PLUGINVAL` or `tools\pluginval beside the repository folder`); a failure stops the install.
+
+## 14. Product and UX
+
+- Top bar, left to right: badge, MIDI LED, UNDO and REDO, pattern sets (arrows, name list, SAVE), readout, maker,
+  GRID, settings cog, menu.
+- One undo list (200 steps) for every pattern edit: grid clicks and drags, NOTE and REST in WRITE mode, CLEAR,
+  restoring the factory rhythms, loading a pattern set. Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes; the keys
+  grey out when there is nothing to undo or redo. Panel controls are host parameters and follow the host's undo.
+- Pattern sets: all eight rhythms, both bars, saved as `%APPDATA%\StixMaster\Patterns\<name>.stixpatterns`.
+  Built in: "Factory" (the five printed rhythms) and "Empty". The name list also saves, deletes and opens the folder.
+  The loaded set's name is saved with the project.
+- Restoring the factory rhythms asks first, and can be undone.
+- Unit ageing (settings, 0 to 10, default 0 = the unit as measured): each part drifts by its own fixed amount, up to
+  3 % in drum tuning, 5 to 12 % in decay times and 0.6 to 2.4 % in each metal oscillator.
+- Every panel control has a name for screen readers and hosts, a tooltip, and double-click back to its default.
+- CLEAR pressed in PLAY mode says "CLEAR WORKS IN WRITE MODE" in the readout.
+## 15. Calibration log
 
 - 2026-11-21, metal source. Searched for base frequencies whose odd harmonics fall on the recorded hi-hat lines
   with none missing inside the band. Result: 539 Hz (7005, 8100, 9150), 622 Hz (6855, 8100, 9330), 637 Hz
@@ -380,33 +399,14 @@ Fonts in `third_party/fonts` (SIL OFL). Check without a host: `ui_snapshot <out.
     the reference panel settings, -3.0 dBFS with everything at maximum (was +3.9 dBFS).
   - CPU: coefficients are now computed when settings change; 0.3 % of one core with all voices retriggered every step.
 
-## 15. Robustness and tests (remediation package 3)
+## 16. Open
 
-- Pattern memory: one atomic byte per step, so the editor (grid, restore) and project loading never tear what the
-  audio thread reads.
-- START/STOP is not saved with the project. The readout names the clock: HOST with the host's tempo, FREE RUN or
-  STOPPED with the TEMPO dial's tempo, or WRITE.
-- 12-step rhythms (7 and 8), setting "Rhythms 7 and 8": "3/4 bars, as the unit" (12 sixteenths a bar) or
-  "Triplets in 4/4" (12 steps fill one 4/4 bar, a third of a beat each), in host sync and free run.
-- Editor sources: `plugin/PluginEditor.cpp` (knobs, slide pots, panel, window) with `plugin/ui/Style.h`
-  (photo coordinates, colours, printed artwork), `PanelParts.h` (slide switches, keys, top-bar keys), `StepGrid.h`,
-  `SettingsSheet.h`. The unused Michroma face is gone.
-- Tests: `engine_tests` (voices, mix, sequencer) and `plugin_tests` (state with patterns, START/STOP not restored,
-  bus layouts, host-sync stepping, triplets, MIDI notes, separate outputs), both in ctest. `build.ps1` then runs
-  pluginval at strictness 5 when it finds it (`PLUGINVAL` or `tools\pluginval beside the repository folder`); a failure stops the install.
+The analysis is complete as far as the sources allow. What would still improve it:
 
-## 16. Product and UX (remediation package 4)
+1. Sharper, straight-on photos of each board quarter, both sides: they would turn the voice circuits from DR-55
+   topology fitted to recordings (B, C) into a traced netlist, and sheets 2 and 3 of the schematic from blocks into
+   components. Without them, no further trace is possible (section 6.1).
+2. A recording of the TONE knob at two or more positions: its range is an estimate (section 15).
+3. A recording with accented and plain steps on the same voice: the accent depth is an estimate (section 15).
+4. A second point on the TEMPO dial (dial position with its tempo): the dial law is an assumption (section 10).
 
-- Top bar, left to right: badge, MIDI LED, UNDO and REDO, pattern sets (arrows, name list, SAVE), readout, maker,
-  GRID, settings cog, menu.
-- One undo list (200 steps) for every pattern edit: grid clicks and drags, NOTE and REST in WRITE mode, CLEAR,
-  restoring the factory rhythms, loading a pattern set. Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes; the keys
-  grey out when there is nothing to undo or redo. Panel controls are host parameters and follow the host's undo.
-- Pattern sets: all eight rhythms, both bars, saved as `%APPDATA%\StixMaster\Patterns\<name>.stixpatterns`.
-  Built in: "Factory" (the five printed rhythms) and "Empty". The name list also saves, deletes and opens the folder.
-  The loaded set's name is saved with the project.
-- Restoring the factory rhythms asks first, and can be undone.
-- Unit ageing (settings, 0 to 10, default 0 = the unit as measured): each part drifts by its own fixed amount, up to
-  3 % in drum tuning, 5 to 12 % in decay times and 0.6 to 2.4 % in each metal oscillator.
-- Every panel control has a name for screen readers and hosts, a tooltip, and double-click back to its default.
-- CLEAR pressed in PLAY mode says "CLEAR WORKS IN WRITE MODE" in the readout.

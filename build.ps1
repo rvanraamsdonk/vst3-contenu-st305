@@ -100,6 +100,7 @@ if (Get-Process -Name 'Cubase*' -ErrorAction SilentlyContinue) {
 $target = Join-Path $dest 'StixMaster.vst3'
 if (Test-Path $target) { Remove-Item -Recurse -Force $target }
 Copy-Item -Recurse $built $target
+Copy-Item -Force (Join-Path $repo 'docs\StixMaster-Manual.pdf') $dest   # the menu's "Owner's manual" opens it
 
 $commit = git rev-parse --short HEAD
 Write-Host "`nInstalled StixMaster ($commit) to $target" -ForegroundColor Green

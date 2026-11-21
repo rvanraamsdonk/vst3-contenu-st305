@@ -1,0 +1,9 @@
+StixMaster - install
+
+Windows
+  Copy the StixMaster.vst3 folder and StixMaster-Manual.pdf to  C:\Program Files\Common Files\VST3\StixMaster\
+  Restart Cubase (or rescan plugins). StixMaster.exe runs without a host.
+
+Pattern sets are kept in  %APPDATA%\StixMaster\Patterns\
+
+build.cmd does all of this.

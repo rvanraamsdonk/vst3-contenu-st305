@@ -1,0 +1,240 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StixMaster Owner's Manual</title>
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+
+<section class="cover">
+  <div class="cover-top">
+    <div class="brandline"><span class="dot"></span>STIXMASTER</div>
+    <div class="maker">contenu</div>
+  </div>
+  <h1 class="cover-title">STIXMASTER</h1>
+  <p class="cover-sub">Programmable rhythm machine, SM-305<br>VST3 &middot; Standalone</p>
+  <img class="cover-shot" src="shots/default.jpg" alt="The StixMaster panel">
+  <div class="cover-foot"><div>OWNER'S MANUAL</div><div>VERSION 0.1</div></div>
+</section>
+
+<section>
+<h2 class="first">Welcome</h2>
+<p class="lead">StixMaster is an analog drum machine from the early 1980s, rebuilt as a plugin: seven voices, an accent, a step-write sequencer with eight rhythms of two bars, and the panel it came with.</p>
+<p>It is modelled on the Sound Master Stix Programma ST-305, a small rhythm box close to the Boss DR-55 of 1979. No schematic of it was ever published. The voices were rebuilt from photos of its circuit board, the DR-55's service notes and recordings of a working unit; the sequencer follows its owner's manual. How that was done is in the technical document that comes with the source.</p>
+<p>StixMaster adds what a plugin needs: it follows your host's tempo, plays from MIDI notes, has six separate outputs, keeps your rhythms in pattern sets, and undoes every pattern edit. Those additions sit in the top bar and behind the cog, so the panel stays the machine's.</p>
+
+<div class="toc">
+  <h4>Contents</h4>
+  <ol>
+    <li><a href="#install">1. Installing</a></li>
+    <li><a href="#tour">2. A tour of the window</a></li>
+    <li><a href="#play">3. Playing rhythms</a></li>
+    <li><a href="#write">4. Writing rhythms</a></li>
+    <li><a href="#grid">5. The step grid</a></li>
+    <li><a href="#sets">6. Pattern sets and undo</a></li>
+    <li><a href="#sound">7. Sounds, levels and outputs</a></li>
+    <li><a href="#midi">8. MIDI</a></li>
+    <li><a href="#settings">9. Settings</a></li>
+    <li><a href="#factory">10. The factory rhythms</a></li>
+    <li><a href="#reference">11. Reference</a></li>
+  </ol>
+</div>
+</section>
+
+<section id="install">
+<h2>1. Installing</h2>
+<p>On the studio PC StixMaster installs itself: <b>build.cmd</b> in the source folder builds it and copies it to <b>C:\Program Files\Common Files\VST3\StixMaster</b>, with this manual beside it. With automatic builds switched on (<b>build.cmd -Auto</b>), every new version installs within five minutes, as soon as Cubase is closed.</p>
+<p>Elsewhere, copy the <b>StixMaster.vst3</b> folder and <b>StixMaster-Manual.pdf</b> into <b>C:\Program Files\Common Files\VST3\StixMaster</b> and let Cubase rescan its plugins. <b>StixMaster.exe</b> runs without a host; its menu holds the audio and MIDI settings.</p>
+<p>In Cubase, add StixMaster on an instrument track. Press play in Cubase and the rhythm plays along, locked to the bar.</p>
+</section>
+
+<section id="tour">
+<h2>2. A tour of the window</h2>
+<img class="shot" src="shots/default.jpg" alt="The window">
+<p>The window has two parts. The <b>panel</b> is the machine's own, laid out as on the original: the rear section with the seven level sliders, the tempo and the down-beat LED; the front section with rhythm selection, volume, tone, sound, clear, the three slide switches and the START and STOP keys. Lettering in white works in PLAY; lettering in <span class="w">orange</span> works in WRITE.</p>
+<h4>The top bar</h4>
+<table>
+  <tr><th>Item</th><th>What it does</th></tr>
+  <tr><td>MIDI</td><td>Flashes on every incoming MIDI message.</td></tr>
+  <tr><td>Undo, redo</td><td>Step back or forward through your pattern edits.</td></tr>
+  <tr><td>Pattern set</td><td>The arrows step through the sets; the name opens the list, with save, delete and the folder. <span class="key">SAVE</span> stores all eight rhythms under a name.</td></tr>
+  <tr><td>Readout</td><td>Rhythm and variation, the step now playing, and the clock: <b>HOST</b> (following Cubase), <b>FREE</b> (running on the tempo dial) or <b>STOP</b>, with the tempo.</td></tr>
+  <tr><td><span class="key">GRID</span></td><td>Opens the step grid under the panel.</td></tr>
+  <tr><td>Cog</td><td>The settings: what the machine itself does not have.</td></tr>
+  <tr><td>Menu</td><td>Window size, this manual, About.</td></tr>
+</table>
+<p>Every control shows its name when you rest the mouse on it, and goes back to its default on a double-click. The window size (70 to 200 percent) is in the menu.</p>
+</section>
+
+<section id="play">
+<h2>3. Playing rhythms</h2>
+<p>Set <b>MODE</b> to PLAY. Choose a rhythm with <b>RHYTHM SELECTION</b>: positions 1 to 6 have 16 steps a bar, 7 and 8 have 12, for 3/4, 6/8 and shuffled rhythms. Each rhythm has two bars, A and B.</p>
+<h4>Starting and stopping</h4>
+<p>With <b>Follow the host</b> on (the default, in the settings), Cubase runs the machine: press play in Cubase and StixMaster plays from the song position, at Cubase's tempo, always on the bar. With Cubase stopped, <span class="key">START</span> and <span class="key">STOP</span> run it from the <b>TEMPO</b> dial, as on the machine. A project never opens already running.</p>
+<h4>Variation and fill-in</h4>
+<table>
+  <tr><th>VARIATION</th><th>Plays</th></tr>
+  <tr><td>A</td><td>bar A, over and over</td></tr>
+  <tr><td>B</td><td>bar B, over and over</td></tr>
+  <tr><td>AB</td><td>bar A, then bar B: a two-bar rhythm</td></tr>
+  <tr><td>FILL-IN</td><td>bar A, with bar B as the last bar of every 4, 8 or 16 bars, as set with <b>FILL-IN</b>: A A A B, seven A then B, fifteen A then B</td></tr>
+</table>
+<p>The green LED beside each switch shows the setting in use. The red <b>DOWN BEAT</b> LED lights on the first step of every bar.</p>
+<div class="note">Put the main rhythm in bar A and a fill in bar B, then set VARIATION to FILL-IN: the fill comes round by itself.</div>
+</section>
+
+<section id="write">
+<h2>4. Writing rhythms</h2>
+<p>StixMaster is written the way the machine was: one track at a time, one step per key press.</p>
+<ol>
+  <li>Choose the rhythm with RHYTHM SELECTION and the bar with VARIATION: A, B, or AB to write both bars in one run.</li>
+  <li>Set <b>MODE</b> to <span class="w">WRITE</span>. The DOWN BEAT LED lights: you are on step 1.</li>
+  <li>Choose the track with <span class="w">SOUND</span>: BD, LT, HT, SD, CH, OH, CY or ACC (accent).</li>
+  <li>Press <span class="key">START</span> for a <b>note</b> and <span class="key">STOP</span> for a <b>rest</b>, once per step, through the bar. What is already written sounds as you go, and the readout shows the step.</li>
+  <li>After the last step the counter is back on step 1. Choose the next track with SOUND and write it the same way; tracks you do not touch keep their steps.</li>
+</ol>
+<p><span class="w">CLEAR</span> empties the bar you are writing, or both bars in AB. It works in WRITE mode only. Each key press and each CLEAR is one step on the undo list.</p>
+<div class="note">Accent is a track of its own: write ACC notes on the steps that should sound louder. How much louder is set with the ACC slider.</div>
+</section>
+
+<section id="grid">
+<h2>5. The step grid</h2>
+<img class="shot" src="shots/grid.jpg" alt="The step grid">
+<p><span class="key">GRID</span> opens the selected rhythm as a grid under the panel: bars A and B side by side, one row per track, steps in groups of four (three in the 12-step rhythms). Click a step to write or clear it; drag along a row to write or clear a run. Written steps light amber; the step now playing has an amber frame, and the bar now playing an amber LED.</p>
+<p>The grid and WRITE mode edit the same memory, so use whichever suits: the grid to see the whole rhythm, WRITE mode to work as on the machine.</p>
+</section>
+
+<section id="sets">
+<h2>6. Pattern sets and undo</h2>
+<p>A <b>pattern set</b> is all eight rhythms with both bars. The rhythms in StixMaster are saved with your Cubase project; pattern sets let you keep them for other projects.</p>
+<ul>
+  <li><span class="key">SAVE</span> stores the current rhythms under a name.</li>
+  <li>The arrows step through the sets; the name opens the list, where you can also delete a set or open its folder (<b>%APPDATA%\StixMaster\Patterns</b>).</li>
+  <li><b>Factory</b> holds the five rhythms printed in the machine's manual; <b>Empty</b> clears all eight.</li>
+</ul>
+<h4>Undo</h4>
+<p>Every pattern edit is one step on a single undo list: grid clicks and drags, NOTE and REST, CLEAR, restoring the factory rhythms, and loading a set. Undo with the curved-arrow key in the top bar (the left one) or <span class="key">Ctrl</span> <span class="key">Z</span>; redo with the key beside it, <span class="key">Ctrl</span> <span class="key">Y</span> or <span class="key">Ctrl</span> <span class="key">Shift</span> <span class="key">Z</span>. Knobs and sliders are Cubase parameters and follow Cubase's own undo.</p>
+</section>
+
+<section id="sound">
+<h2>7. Sounds, levels and outputs</h2>
+<table>
+  <tr><th>Voice</th><th>Sound</th></tr>
+  <tr><td>BD</td><td>bass drum, about 85 Hz, short and round</td></tr>
+  <tr><td>LT, HT</td><td>low and high tom, about 138 and 180 Hz; the high tom starts slightly sharp</td></tr>
+  <tr><td>SD</td><td>snare: a 247 Hz body with noise; accented hits are brighter</td></tr>
+  <tr><td>CH, OH</td><td>closed and open hi-hat, from six square-wave oscillators through a tuned filter; they share the HH slider and output, and a closed hat does not cut off an open one</td></tr>
+  <tr><td>CY</td><td>cymbal: the same oscillators through a brighter filter, half a second long</td></tr>
+</table>
+<p>The seven <b>sliders</b> set each voice's level in the mix, and ACC the accent: at 0 accented steps sound like the rest, at 10 they are about 6 dB louder. <b>TONE</b> darkens the whole mix towards SOFT. <b>VOL./POWER</b> sets the output; the output stage rounds off gently near the top rather than clipping.</p>
+<h4>Separate outputs</h4>
+<p>StixMaster has six mono outputs besides the stereo mix: BD, LT, HT, SD, HH and CY. Activate one in Cubase (the instrument's outputs list) and that voice leaves the mix and comes out on its own, before its slider, just as a plug in the machine's separate output jack does.</p>
+</section>
+
+<section id="midi">
+<h2>8. MIDI</h2>
+<p>MIDI notes play the voices directly, on any channel, whether or not the rhythm runs. Notes with velocity 100 or more play accented; the threshold is in the settings.</p>
+<table>
+  <tr><th>Voice</th><th>Notes (General MIDI drum map)</th></tr>
+  <tr><td>BD</td><td>35, 36 (C1)</td></tr>
+  <tr><td>SD</td><td>37, 38, 40</td></tr>
+  <tr><td>LT</td><td>41, 43, 45</td></tr>
+  <tr><td>HT</td><td>47, 48, 50</td></tr>
+  <tr><td>CH</td><td>42, 44</td></tr>
+  <tr><td>OH</td><td>46</td></tr>
+  <tr><td>CY</td><td>49, 51, 52, 55, 57</td></tr>
+</table>
+</section>
+
+<section id="settings">
+<h2>9. Settings</h2>
+<img class="shot" src="shots/settings.jpg" alt="The settings sheet">
+<table>
+  <tr><th>Setting</th><th>What it does</th></tr>
+  <tr><td>Follow the host</td><td>On: Cubase's transport and tempo run the rhythm. Off: START, STOP and the TEMPO dial always do.</td></tr>
+  <tr><td>Low and high tom tuning</td><td>The trimmers on the machine's board: 120 to 155 Hz and 165 to 195 Hz. Two units we measured differed by this much.</td></tr>
+  <tr><td>Accent from velocity</td><td>MIDI velocity from which a note plays accented.</td></tr>
+  <tr><td>Rhythms 7 and 8</td><td><b>3/4 bars, as the unit</b>: twelve sixteenths a bar, for 3/4 and 6/8. <b>Triplets in 4/4</b>: the twelve steps fill one 4/4 bar, for shuffles.</td></tr>
+  <tr><td>Unit ageing</td><td>0 is the machine as measured. Turning it up lets each part drift its own way, as in an older unit: drums a little out of tune, decays longer or shorter, the hi-hat's oscillators apart.</td></tr>
+  <tr><td>Restore the factory rhythms</td><td>Replaces all eight rhythms with the printed ones. It asks first, and can be undone.</td></tr>
+</table>
+</section>
+
+<section id="factory">
+<h2>10. The factory rhythms</h2>
+<p>The machine's manual prints five rhythms; positions 5, 6 and 8 start empty. x is a note, a dot a rest; bar A on the left, bar B on the right.</p>
+<div class="two">
+<div>
+<h4>1 &middot; play with A or FILL-IN</h4>
+<pre class="grid">ACC ....|....|....|....  ....|x...|....|....
+CY  ....|....|....|....  ....|x...|....|....
+OH  ....|....|..x.|....  ....|....|....|....
+CH  x.x.|x.x.|x.x.|x.x.  ....|....|....|....
+SD  ....|x...|....|x...  ....|x...|....|....
+HT  ....|....|....|....  ....|....|xxx.|....
+LT  ....|....|....|....  ....|....|....|xxx.
+BD  x...|..x.|x...|..x.  x...|....|....|..x.</pre>
+<h4>2 &middot; play with A or FILL-IN</h4>
+<pre class="grid">ACC ....|....|....|....  ..x.|....|....|...x
+CY  ....|....|....|....  ....|....|....|...x
+OH  ..x.|..x.|xx.x|.x..  ....|....|....|....
+CH  xx..|xx..|....|....  ....|....|....|....
+SD  ....|x...|....|x...  xxx.|.x..|....|....
+HT  ....|....|....|....  ....|....|x..x|....
+LT  ....|....|....|....  ....|....|....|.x..
+BD  x.x.|.x..|.x..|xx.x  ....|....|...x|...x</pre>
+<h4>7 &middot; 12 steps, play with AB</h4>
+<pre class="grid">OH  xx.|...|xx.|...  xx.|...|xx.|...
+CH  ...|x.x|...|x.x  ...|x.x|...|x.x
+SD  ...|...|...|...  ...|...|.x.|x.x
+HT  ...|x..|...|...  ...|x..|...|...
+LT  ...|...|...|x.x  ...|...|...|x.x
+BD  x..|x..|x..|.x.  x..|x..|x..|.x.</pre>
+</div>
+<div>
+<h4>3 &middot; play with AB</h4>
+<pre class="grid">ACC x...|x...|.x..|x...  ....|x...|....|xx.x
+CY  x...|....|....|....  ....|....|....|....
+OH  ..x.|..x.|..x.|..x.  ..x.|..x.|..x.|..x.
+CH  xx..|xx..|xx..|xx..  xx..|xx..|xx..|xx..
+SD  ....|x...|.x..|x...  ....|x...|....|xx.x
+HT  ....|x...|....|...x  ....|x...|....|x...
+LT  ....|..x.|....|..x.  ....|..x.|....|..xx
+BD  x..x|x..x|x..x|x..x  x..x|x..x|x..x|x..x</pre>
+<h4>4 &middot; play with AB</h4>
+<pre class="grid">ACC ....|x...|....|x...  ..x.|.x..|x...|..x.
+CH  x.x.|x.x.|x.x.|x.x.  x.x.|x.x.|x.x.|x.x.
+SD  ....|x...|....|x.xx  ....|....|....|..xx
+HT  ....|....|....|....  ....|....|....|xx..
+BD  x..x|.x.x|x..x|.x.x  ..x.|.x..|x...|..x.</pre>
+<p class="small">Rows without a note in either bar are left out.</p>
+</div>
+</div>
+</section>
+
+<section id="reference">
+<h2>11. Reference</h2>
+<h4>Panel</h4>
+<table>
+  <tr><th>Control</th><th>Range</th><th>Notes</th></tr>
+  <tr><td>BD LT HT SD HH CY</td><td>0 to 10</td><td>voice levels in the mix; HH is closed and open hi-hat</td></tr>
+  <tr><td>ACC</td><td>0 to 10</td><td>accent amount: 0 dB to about 6 dB</td></tr>
+  <tr><td>TEMPO</td><td>1 to 20</td><td>about 45 to 205 BPM; 12.5 is 112.5 BPM. Used when not following the host</td></tr>
+  <tr><td>RHYTHM SELECTION</td><td>1 to 8</td><td>1 to 6: 16 steps; 7 and 8: 12 steps</td></tr>
+  <tr><td>VOL./POWER</td><td>0 to 10</td><td>output level</td></tr>
+  <tr><td>TONE</td><td>1 to 20</td><td>soft to hard: a treble cut on the mix</td></tr>
+  <tr><td>SOUND</td><td>BD to ACC</td><td>the track NOTE and REST write to</td></tr>
+  <tr><td>FILL-IN</td><td>4, 8, 16</td><td>bars per fill-in cycle</td></tr>
+  <tr><td>VARIATION</td><td>A, B, AB, FILL-IN</td><td>which bars play</td></tr>
+  <tr><td>MODE</td><td>PLAY, WRITE</td><td></td></tr>
+</table>
+<h4>Not included from the machine</h4>
+<p>The trigger and foot-switch jacks: the host's transport and MIDI take their place.</p>
+<h4>About this reconstruction</h4>
+<p>The circuit notes, the KiCad schematic, every measurement and the sources they came from are in the source folder: <b>docs/technical.md</b>, <b>hardware/kicad</b> and <b>docs/reference</b>. Values that could be read from the sources are used as they are; the rest are fitted to recordings of a working unit, and the technical document marks which is which.</p>
+<p class="small">Stix, Sound Master, Boss and Roland are trademarks of their owners. StixMaster is not affiliated with or endorsed by them.</p>
+</section>
+
+</body>
+</html>
