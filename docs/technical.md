@@ -104,6 +104,20 @@ BD   x..|x..|x..|.x.    x..|x..|x..|.x.
 
 To check against the staff notation printed beside each grid before the patterns go into code.
 
+### 3.2 Checked against the recordings (A)
+
+The two long recordings are of one unit playing its eight rhythm positions, first with VARIATION on A, then
+on FILL-IN (fill-in switch on 4). Step clock 133.3 ms in every position (112.5 bpm).
+
+- 16-step positions with FILL-IN: 128 steps recorded, bars 1 to 3 identical, bar 4 different (tom and snare
+  rolls), then the cycle repeats. This confirms A, A, A, B.
+- Positions 7 and 8 run at the same step clock with 12 steps per bar (bar 1.6 s against 2.13 s): 96 and 48
+  steps recorded. The 12-step bar is a shorter bar, not a slower triplet clock.
+- The rhythms in this unit are not the five printed in the manual (its memory was reprogrammed), so they do
+  not confirm section 3.1.
+- The automatic step detection separates bass drum, snare and hi-hat well but confuses the toms with the bass
+  drum; a per-step transcription of these eight rhythms is not done.
+
 Hardware (B): the DR-55 scheme doubled. DR-55: one TC5501P (256 x 4 bit) holds four tracks; a 4520 dual
 counter gives the step address, the rhythm switch and variation switch give the upper address lines, a 4011
 makes the tempo clock and the start/stop flip-flop, diode gates reset the counter after 12 or 16 steps. The
