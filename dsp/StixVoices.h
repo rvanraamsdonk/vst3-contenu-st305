@@ -70,7 +70,9 @@ struct Tank
 // Six free-running Schmitt-trigger oscillators (TC4584), summed. Band-limited steps keep the edges clean.
 struct MetalSource
 {
-    std::array<double, 6> freq { 205.0, 304.0, 369.0, 522.0, 540.0, 800.0 };
+    // Fitted to the lines in the hi-hat recordings (docs/technical.md 4.1): each frequency has harmonics on two or three of them.
+    std::array<double, 6> freq { 511.0, 539.0, 622.0, 637.0, 777.5, 888.0 };
+    double duty = 0.5;     // Schmitt oscillators are not exactly symmetrical, so even harmonics are present too
     double spread = 1.0;   // scales all six: unit-to-unit tolerance
 
     void prepare (double sampleRate) { sr = sampleRate; for (int i = 0; i < 6; ++i) phase[i] = 0.137 * (i + 1); }
@@ -84,9 +86,9 @@ struct MetalSource
             double p = phase[i] + dt;
             if (p >= 1.0) p -= 1.0;
             phase[i] = p;
-            double v = p < 0.5 ? 1.0 : -1.0;
+            double v = p < duty ? 1.0 : -1.0;
             v += blep (p, dt);
-            v -= blep (p < 0.5 ? p + 0.5 : p - 0.5, dt);
+            v -= blep (p < duty ? p + 1.0 - duty : p - duty, dt);
             sum += v;
         }
         return sum / 6.0;
@@ -111,8 +113,8 @@ struct VoiceSettings
     double htHz = 180.0, htRing = 0.026, htSweep = 0.14;
     double sdHz = 247.0, sdRing = 0.012, sdSweep = 0.06;
     double sdNoiseSeconds = 0.017, sdNoiseLevel = 1.6, sdNoiseHighPassHz = 700.0, sdNoiseLowPassHz = 3500.0;
-    double hatHz = 8800.0, hatQ = 1.5, hatHighPassHz = 6500.0, chSeconds = 0.0226, ohSeconds = 0.135;
-    double cyHz = 10200.0, cyQ = 1.8, cyHighPassHz = 8500.0, cySeconds = 0.236;
+    double hatHz = 8400.0, hatQ = 1.6, hatHighPassHz = 6000.0, chSeconds = 0.0226, ohSeconds = 0.135;
+    double cyHz = 9600.0, cyQ = 1.8, cyHighPassHz = 8500.0, cySeconds = 0.236;
     double metalSpread = 1.0;
     bool closedChokesOpen = false;   // not established from the sources; off = two independent stages as on the board
 };

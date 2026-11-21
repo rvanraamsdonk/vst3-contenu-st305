@@ -339,3 +339,14 @@ Fonts in `third_party/fonts` (SIL OFL). Check without a host: `ui_snapshot <out.
 - Settings: follow host, low and high tom tuning, accent velocity, restore the factory rhythms.
 - START and STOP: in PLAY they start and stop the internal clock (with follow host on, the host's transport
   runs the rhythm while it plays); in WRITE they enter a note or a rest.
+
+## 14. Calibration log (phase 6)
+
+- 2026-11-21, metal source. Searched for base frequencies whose odd harmonics fall on the recorded hi-hat lines
+  with none missing inside the band. Result: 539 Hz (7005, 8100, 9150), 622 Hz (6855, 8100, 9330), 637 Hz
+  (7005, 8295), 777.5 Hz (7005, 8565), 888 Hz (6225, 7995); 511 Hz is a weaker sixth candidate (7155, 8175 as
+  even harmonics). The engine now uses these six. Its closed hi-hat shows lines at 6210, 6840, 6990, 7995,
+  8085, 8280 and 8550 Hz against the recorded 6225, 6855, 7005, 7995, 8100, 8295 and 8565 Hz. Still unexplained
+  in the recording: 6930, 7335 and 7785 Hz.
+- Still to calibrate by ear and measurement against the long recordings: accent depth, tone curve, slider law,
+  relative voice levels, whether a closed hi-hat cuts an open one.
