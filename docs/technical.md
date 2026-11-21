@@ -15,6 +15,8 @@ Status 2026-11-21: analysis in progress. Sheet 1 (sound generators) drawn. See s
 | 12 board photos (`Screenshot 2026-11-21 17xxxx.png`) | component side overview (170952), solder side overview (171030), close-ups, spares list (171230) |
 | 6 product photos | panel layout, colours, rear jacks |
 | `stix-samples.rar`, 20 recordings | BD, LT, HT, SD, CH, OH, CY at tone soft, medium, hard. 14 unpack; CY x3, HT-soft, LT-hard, LT-soft are damaged |
+| Second sample set, 7 single hits (`kick1`, `LoTom1`, `HiTom1`, `Snare1`, `CH1`, `OH1`, `Cymbal1`, mono, normalised) | one take per voice from another recording chain or unit, including the cymbal |
+| Two long recordings (`ST305 GROUP A PATTERNS 1-12.wav`, `GROUP A+B`, Cubase exports, 24 bit, 66 s and 129 s) | eight rhythms played in context at 112.5 bpm (step 133.3 ms); not the factory rhythms |
 | Boss DR-55 service notes, Feb 21 1980 | full schematic, parts list, board layout, voice specifications: the reference design |
 
 Confidence marks: **A** read directly from a source. **B** inferred from the board, consistent with the
@@ -120,7 +122,23 @@ variation switches that the DR-55 lacks (bar counting for fill-in).
 | SD | 247 Hz body + noise | 12 to 16 / 30 to 34 / 112 to 146 ms | noise band 1 to 18 kHz |
 | CH | lines between 6.2 and 9.4 kHz | 32 / 46 ms | |
 | OH | same lines | 132 / 166 ms | |
-| CY | not available | | |
+| CY | see set 2 | | |
+
+Second set (single hits):
+
+| Voice | Pitch | Decay to -10 / -20 / -40 dB | Notes |
+|---|---|---|---|
+| BD | 82 to 86 Hz | 40 / 82 / 120 ms | agrees with set 1 |
+| LT | 147 to 151 Hz | 44 / 108 / 230 ms | set 1: 127 Hz |
+| HT | 185 Hz, 216 Hz at onset | 22 / 78 / 178 ms | set 1: 174 Hz |
+| SD | 247 Hz body + noise | 16 / 24 / 80 ms | agrees with set 1 |
+| CH | lines 6.3 to 9.6 kHz | 30 / 58 ms | |
+| OH | same band | 288 / 310 ms | set 1 files end at about 260 ms, so its 166 ms is cut short |
+| CY | band centred near 9 kHz (lines 8.5 to 9.6 kHz), brighter than the hi-hat | 360 / 544 / 854 ms | only cymbal reference |
+
+The bass drum and snare agree between the sets; the toms differ by 6 and 16 percent. That fits tuning
+trimmers on the toms (the board has five single-turn trimmers) (C). The hi-hat lines differ slightly between
+the sets, as free-running oscillators would between units or over time.
 
 Hi-hat lines, present in all five CH and OH recordings within 30 Hz: 6930, 7005, 7155, 7335, 7785, 7995,
 8100, 8175, 8295, 9150, 9330 Hz. The snare's high-frequency lines differ from take to take (noise).
@@ -151,7 +169,7 @@ Hi-hat lines, present in all five CH and OH recordings within 30 Hz: 6930, 7005,
 | HT | jack 3 column: same | DR-55 SD cell (B) | ~12n for 174 Hz (C) |
 | SD | jack 4 column: same, plus noise | DR-55 SD cell and noise gate (C) | ~8.2n for 247 Hz (C) |
 | CH, OH | TC4584BP with six film capacitors and a resistor row; row of green capacitors; centre coil | six oscillators into the DR-55 HH stage (B) | envelope capacitor 18n (CH), ~68n (OH) (C) |
-| CY | second coil under the CY jack | same source, own filter and long envelope (C) | open |
+| CY | second coil under the CY jack | same source, filter near 9 kHz, envelope 544 ms to -20 dB (C) | tank ~6.8n, envelope ~220n (C) |
 
 The fitted capacitor values scale the DR-55 values by frequency (f is proportional to 1/C with the resistors
 unchanged). They are estimates until a capacitor marking can be read.
@@ -208,6 +226,6 @@ were analysed for pitch (zero crossings), decay (2 ms RMS envelope) and spectrum
    specified by the manuals, so this affects the schematic only, not the plugin.
 3. Read more resistor and capacitor values where the close-ups allow.
 4. Check the transcribed factory rhythms (section 3.1) against the staff notation beside each grid.
-5. Cymbal: needs its recordings (damaged in the archive).
+5. Step-by-step transcription of the two long recordings (voices in context, accent depth, hi-hat choke).
 6. Sheets 2 and 3 of the schematic.
 7. Open the schematic in KiCad to verify it loads and passes the electrical rules check (KiCad is not on the build PC).

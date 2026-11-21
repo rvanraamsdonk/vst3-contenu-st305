@@ -133,8 +133,8 @@ TXT('Values without a mark: Boss DR-55 service notes (Feb 21, 1980). Values with
 ($OX, $OY) = (104, 88); drum_cell('SD', 'SNARE BODY   DR-55 SD cell (B)   247 Hz (C)   noise path: sheet 2', '~8.2n');
 ($OX, $OY) = (20, 66);  metal_source('~1.5n', '~1.5n', '~1.2n', '~1.2n', '~1n', '~1n');
 ($OX, $OY) = (176, 26); metal_voice('CH', 'CLOSED HI-HAT   DR-55 hi-hat stage (B)   46 ms (C)', '18n', '6.8n');
-($OX, $OY) = (176, 62); metal_voice('OH', 'OPEN HI-HAT   same stage, long envelope   166 ms (C)', '~68n', '6.8n');
-($OX, $OY) = (176, 98); metal_voice('CY', 'CYMBAL   second coil, longest envelope (C)   no recording yet', '~220n', '~10n');
+($OX, $OY) = (176, 62); metal_voice('OH', 'OPEN HI-HAT   same stage, long envelope   310 ms (C)', '~68n', '6.8n');
+($OX, $OY) = (176, 98); metal_voice('CY', 'CYMBAL   second coil near 9 kHz, 544 ms to -20 dB (C)', '~220n', '~6.8n');
 
 my $out = "(kicad_sch (version 20230121) (generator eeschema)\n (uuid $ROOT)\n (paper \"A2\")\n"
   . ' (title_block (title "StixMaster SM305 - sound generators") (rev "0.1") (company "Contenu") (comment 1 "Reconstruction: no factory schematic exists"))' . "\n"
