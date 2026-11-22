@@ -54,7 +54,7 @@ Screenshots of an online photo series of one ST-305 board (`Screenshot 2026-11-2
 | Folder | What |
 | --- | --- |
 | `hits-set1/` | `stix-samples.rar` as received (six files in it are damaged), and the 14 that unpack: BD, LT, HT, SD, CH, OH, CY at tone soft, medium, hard (stereo, 44.1 kHz, 16 bit) |
-| `hits-set2/` | seven single hits from another chain or unit, including the only usable cymbal (mono, 44.1 kHz, normalised) |
+| `hits-set2/` | seven single hits from another chain or unit, including the only usable cymbal (mono, 44.1 kHz, normalised); `soundmaster-stix-st-305.zip` is the archive they came in (`SoundMaster Stix ST-305.zip`, same seven files) |
 | `patterns/group-a-variation-a.wav` | `ST305 GROUP A PATTERNS 1-12.wav`: one unit playing its eight rhythm positions, variation A (Cubase export, 24 bit, 66 s) |
 | `patterns/group-a-fill-in-4.wav` | `ST305 GROUP A+B PATTERNS 1-12.wav`: the same eight rhythms with variation on FILL-IN, fill-in 4 (129 s) |
 | `patterns/panel-settings-*.png` | video frames of the panel during the two recordings: sliders, tempo, volume, tone, switches |

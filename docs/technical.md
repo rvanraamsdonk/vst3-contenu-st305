@@ -4,8 +4,8 @@ Reconstruction of the Sound Master Stix Programma ST-305 drum machine. No factor
 document and the KiCad schematic in `hardware/kicad/` (print: `docs/schematic.pdf`) record how it was done and why.
 Owner's manual: `docs/StixMaster-Manual.pdf`.
 
-Status 2026-11-21, version 0.1: analysis complete as far as the sources allow; instrument built, calibrated where the
-sources allow, tested. Sections 1 to 8: the analysis. 9 to 14: the instrument as built. 15: calibration. 16: open.
+Status 2026-11-22, version 0.2.0: analysis complete as far as the sources allow; instrument built, calibrated where the
+sources allow, tested, and through a final quality pass. Sections 1 to 8: the analysis. 9 to 14: the instrument as built. 15: calibration. 16: open.
 
 ## 1. Sources
 
@@ -106,7 +106,7 @@ LT   ...|...|...|x.x    ...|...|...|x.x
 BD   x..|x..|x..|.x.    x..|x..|x..|.x.
 ```
 
-To check against the staff notation printed beside each grid before the patterns go into code.
+Checked dot by dot against the scan of page 7 on 2026-11-22 (and by script against `dsp/FactoryRhythms.h`, section 10).
 
 ### 3.2 Checked against the recordings (A)
 
@@ -193,14 +193,15 @@ Hi-hat lines, present in all five CH and OH recordings within 30 Hz: 6930, 7005,
 | Voice | Board evidence | Model | Fitted values |
 |---|---|---|---|
 | BD | jack 1 column: two transistors, four white and four red film capacitors, multi-turn trimmer | DR-55 BD (B) | network capacitors ~47n for 85 Hz (C) |
-| LT | jack 2 column: one transistor, electrolytic, film capacitors, trimmer | DR-55 SD cell (B) | ~18n for 127 Hz (C) |
-| HT | jack 3 column: same | DR-55 SD cell (B) | ~12n for 174 Hz (C) |
+| LT | jack 2 column: one transistor, electrolytic, film capacitors, trimmer | DR-55 SD cell (B) | ~15n for 138 Hz, the middle of the two units (127 and 147 to 151 Hz) (C) |
+| HT | jack 3 column: same | DR-55 SD cell (B) | ~12n for 180 Hz (174 and 185 Hz measured) (C) |
 | SD | jack 4 column: same, plus noise | DR-55 SD cell and noise gate (C) | ~8.2n for 247 Hz (C) |
-| CH, OH | TC4584BP with six film capacitors and a resistor row; row of green capacitors; centre coil | six oscillators into the DR-55 HH stage (B) | envelope capacitor 18n (CH), ~68n (OH) (C) |
-| CY | second coil under the CY jack | same source, filter near 9 kHz, envelope 544 ms to -20 dB (C) | tank ~6.8n, envelope ~220n (C) |
+| CH, OH | TC4584BP with six film capacitors and a resistor row; row of green capacitors; centre coil | six oscillators into the DR-55 HH stage (B) | tank ~7.5n with 45 mH (8.6 kHz); envelope capacitor 18n (CH), ~68n (OH) (C) |
+| CY | second coil under the CY jack | same source, tuned stage at 9.1 kHz, envelope 544 ms to -20 dB (C) | tank ~6.8n with 45 mH, envelope ~220n (C) |
 
 The fitted capacitor values scale the DR-55 values by frequency (f is proportional to 1/C with the resistors
-unchanged). They are estimates until a capacitor marking can be read.
+unchanged). They are estimates until a capacitor marking can be read. Code, this table and the schematic carry the
+same values; section 9.1 lists them side by side.
 
 ## 5. Accent, mix, tone, outputs
 
@@ -290,6 +291,24 @@ Test results (48 kHz), with the measured range each must fall in:
 | CY share 7 to 10 kHz / above 10 kHz | 68 / 23 % | 68 / 23 % |
 | Accent at ACC 10 | 6 dB | not measurable from the sources (section 15) |
 
+### 9.1 Fitted values in one place
+
+Every value that is fitted rather than read from a source, as the code, section 4.3 and the schematic carry it.
+
+| Value | Code (`VoiceSettings`) | Schematic part | Source |
+| --- | --- | --- | --- |
+| BD pitch, ring | 85 Hz, 34 ms | network ~47n | both sample sets |
+| LT pitch, ring | 138 Hz (trimmer 120 to 155), 41 ms | ~15n | sets 1 and 2 (127, 147 to 151 Hz) |
+| HT pitch, ring | 180 Hz (trimmer 165 to 195), 26 ms | ~12n | sets 1 and 2 (174, 185 Hz) |
+| SD body pitch, ring | 247 Hz, 8.5 ms | ~8.2n | both sets, frame by frame |
+| SD noise gate | rise 3.2 ms, fall 60 ms, level 0.13, band 0.7 to 6 kHz | 27n, 120k (DR-55) | both sets |
+| Metal oscillators | 511, 539, 622, 637, 777.5, 888 Hz | six RC pairs on the TC4584BP | hi-hat lines (section 15) |
+| Metal band limit | 11.5 kHz | (losses, not a part) | hi-hat and cymbal band shares |
+| Hi-hat stage | high-pass 7.6 kHz, tank 8.6 kHz Q 2 | ~7.5n, 45 mH | hi-hat band shares |
+| CH, OH envelopes | 22.6 ms, 135 ms | 18n, ~68n | both sets |
+| Cymbal stage | high-pass 8.5 kHz, tank 9.1 kHz Q 3.5, envelope 236 ms | ~6.8n, 45 mH, ~220n | set 2 |
+| Balance | snare 0.7, metal 0.068 | (resistor values, not traced) | long recordings |
+
 Calibration since: section 15.
 
 ## 10. Sequencer model
@@ -308,8 +327,8 @@ Tempo dial law: `bpm = 112.5 x 1.0829^(dial - 12.5)`, about 45 bpm at 1 and 204 
 
 Code: `plugin/PluginProcessor.h/.cpp`. Validated with pluginval at strictness 5.
 
-- Parameters: the seven sliders, tempo, volume, tone, rhythm, variation, fill-in, mode, sound, start/stop; in
-  settings: follow host, low and high tom tuning, accent velocity.
+- Parameters: the seven sliders, tempo, volume, tone, rhythm, variation, fill-in, mode, sound, start/stop, rhythm on;
+  in settings: follow host, low and high tom tuning, accent velocity, 12-step bars, unit ageing.
 - Host sync (default): while the host plays, the step is taken from the song position (sixteenth notes), so the
   rhythm always sits on the bar and follows tempo changes, locating and cycle loops (a block that runs over the
   loop end is folded back to the loop start). Starting between two steps waits for the next step. When the host is
@@ -322,15 +341,17 @@ Code: `plugin/PluginProcessor.h/.cpp`. Validated with pluginval at strictness 5.
   46 OH, 49/51/52/55/57 CY); velocity at or above the accent velocity (default 100) plays accented.
 - Outputs: stereo mix, plus six mono outputs BD LT HT SD HH CY, off by default. Activating one in the host
   removes that voice from the mix, as a plug in the jack does.
-- State: all parameters and the pattern memory are saved with the project.
-- Editor: the host-style list of controls for now; the instrument's panel is phase 5.
+- State: all parameters except START/STOP, the pattern memory, the pattern set's name and whether it was edited,
+  the window size and the grid, with `stateVersion` 2 (absent in 0.1.0 projects, which load unchanged).
 
 ## 12. Interface
 
-Code: `plugin/PluginEditor.h/.cpp`, the Contenu kit in `contenu/` (copied from Scoundrel; one line added to
-`contenu/ui/Tokens.h` for the StixMaster dot colour, violet, which the other Contenu repos do not have yet).
+Code: `plugin/PluginEditor.h/.cpp` and `plugin/ui/`, the Contenu kit in `contenu/` (copied from Scoundrel; the
+shared registry of product dots in `contenu/ui/Tokens.h` gives StixMaster lime). The panel's colours are sampled
+from the photos and live in `plugin/ui/Style.h` and the drawing code: the one place where raw colour values stand
+in for kit tokens, because the panel copies hardware, not the Contenu look.
 Fonts in `third_party/fonts` (SIL OFL). Check without a host: `ui_snapshot <out.png> [default|grid|settings|about]`
-(configure with `-DSTIXMASTER_BUILD_SNAPSHOT=ON`). Current pictures: `docs/images/ui-grid.png`, `docs/images/ui-settings.png`.
+(configure with `-DSTIXMASTER_BUILD_SNAPSHOT=ON`). Current pictures: `docs/images/ui-panel.png`, `ui-grid.png`, `ui-settings.png`.
 
 - Window drawn at 1100 x 642 (860 with the step grid) and scaled as a whole. It opens at 80 percent (880 x 514); Size 70 to 200 percent in the menu.
 - The panel is laid out in the coordinates of the straight-on reference photo: every knob, slider, switch, key,
@@ -341,28 +362,35 @@ Fonts in `third_party/fonts` (SIL OFL). Check without a host: `ui_snapshot <out.
 - The two names on the panel (upper left and centre of the front field) are StixMaster lettering in the place
   and manner of the original names, not copies of the original logotypes.
 - Panel: the unit's two decks. Upper: name, seven sliders with their 0 to 10 scales, TEMPO 1 to 20, DOWN BEAT
-  LED. Lower: RHYTHM SELECTION, VOLUME, TONE, SOUND, CLEAR, the FILL-IN, VARIATION and MODE slide switches,
+  LED (legend in two words, as printed). Lower: RHYTHM SELECTION, VOLUME, TONE, SOUND, CLEAR, the FILL-IN, VARIATION and MODE slide switches,
   START and STOP keys with NOTE and REST above them. White legends for PLAY, orange for what works in WRITE.
-- Top bar (Contenu): badge, readout (rhythm, variation, step, tempo or HOST SYNC), GRID, settings cog, maker, menu.
+- Top bar (Contenu): section 14.
 - GRID (Contenu look: key-style steps, amber when written, amber frame on the playing step, drag to write or clear a run): the selected rhythm's memory, bars A and B, one row per track; click a step to set or clear it; the
   playing step is outlined. It edits the same memory as WRITE mode.
-- Settings: follow host, low and high tom tuning, accent velocity, restore the factory rhythms.
-- START and STOP: in PLAY they start and stop the internal clock (with follow host on, the host's transport
-  runs the rhythm while it plays); in WRITE they enter a note or a rest.
+- Settings (behind the cog, in the kit's look; a click outside closes it): follow host, low and high tom tuning,
+  accent velocity, rhythms 7 and 8, unit ageing, restore the factory rhythms.
+- START and STOP: in PLAY they start and stop the internal clock and switch the rhythm on and off (with follow
+  host on, the host's transport runs the rhythm while it is on); in WRITE they enter a note or a rest.
 
 ## 13. Robustness and tests
 
 - Pattern memory: one atomic byte per step, so the editor (grid, restore) and project loading never tear what the
   audio thread reads.
-- START/STOP is not saved with the project. The readout names the clock: HOST with the host's tempo, FREE RUN or
-  STOPPED with the TEMPO dial's tempo, or WRITE.
+- START/STOP is not saved with the project. The readout names the clock: HOST with the host's tempo, OFF HOST when
+  the rhythm is switched off while the host plays, FREE or STOP with the TEMPO dial's tempo, or nothing in WRITE.
+- The project's pattern-set name is guarded by a lock, and loading a project from any thread starts a fresh undo list
+  (cleared on the editor's next use of it).
+- About names the commit that was built: `cmake/commit.cmake` writes `build/generated/Commit.h` at every build
+  (a `+` marks uncommitted changes).
 - 12-step rhythms (7 and 8), setting "Rhythms 7 and 8": "3/4 bars, as the unit" (12 sixteenths a bar) or
   "Triplets in 4/4" (12 steps fill one 4/4 bar, a third of a beat each), in host sync and free run.
 - Editor sources: `plugin/PluginEditor.cpp` (knobs, slide pots, panel, window) with `plugin/ui/Style.h`
   (photo coordinates, colours, printed artwork), `PanelParts.h` (slide switches, keys, top-bar keys), `StepGrid.h`,
   `SettingsSheet.h`. The unused Michroma face is gone.
-- Tests: `engine_tests` (voices, mix, sequencer) and `plugin_tests` (state with patterns, START/STOP not restored,
-  bus layouts, host-sync stepping, triplets, MIDI notes, separate outputs), both in ctest. `build.ps1` then runs
+- Tests: `engine_tests` (voices against the recordings, every voice at five sample rates, mix, sequencer) and
+  `plugin_tests` (state with patterns and version, START/STOP not restored, rhythm off, cycle loops, late start,
+  edited mark, undo after loading, bus layouts, host-sync stepping, triplets, MIDI notes, separate outputs; pattern
+  sets in a temporary folder), both in ctest. `build.ps1` then runs
   pluginval at strictness 5 when it finds it (`PLUGINVAL` or `tools\pluginval beside the repository folder`); a failure stops the install.
 
 ## 14. Product and UX
@@ -370,16 +398,19 @@ Fonts in `third_party/fonts` (SIL OFL). Check without a host: `ui_snapshot <out.
 - Top bar, left to right: badge, MIDI LED, UNDO and REDO, pattern sets (arrows, name list, SAVE), readout, maker,
   GRID, settings cog, menu.
 - One undo list (200 steps) for every pattern edit: grid clicks and drags, NOTE and REST in WRITE mode, CLEAR,
-  restoring the factory rhythms, loading a pattern set. Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes; the keys
+  restoring the factory rhythms, loading a pattern set. Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes (once the
+  panel has keyboard focus: click it first); the keys
   grey out when there is nothing to undo or redo. Panel controls are host parameters and follow the host's undo.
 - Pattern sets: all eight rhythms, both bars, saved as `%APPDATA%\StixMaster\Patterns\<name>.stixpatterns`.
   Built in: "Factory" (the five printed rhythms) and "Empty". The name list also saves, deletes and opens the folder.
-  The loaded set's name is saved with the project.
+  The loaded set's name is saved with the project. A dot after the name marks rhythms that differ from the set as
+  loaded or saved. Files from a newer StixMaster (`version` above 1) are not read.
 - Restoring the factory rhythms asks first, and can be undone.
 - Unit ageing (settings, 0 to 10, default 0 = the unit as measured): each part drifts by its own fixed amount, up to
   3 % in drum tuning, 5 to 12 % in decay times and 0.6 to 2.4 % in each metal oscillator.
 - Every panel control has a name for screen readers and hosts, a tooltip, and double-click back to its default.
 - CLEAR pressed in PLAY mode says "CLEAR WORKS IN WRITE MODE" in the readout.
+
 ## 15. Calibration log
 
 - 2026-11-21, metal source. Searched for base frequencies whose odd harmonics fall on the recorded hi-hat lines
@@ -439,3 +470,9 @@ The analysis is complete as far as the sources allow. What would still improve i
 3. A recording with accented and plain steps on the same voice: the accent depth is an estimate (section 15).
 4. A second point on the TEMPO dial (dial position with its tempo): the dial law is an assumption (section 10).
 
+5. The snare's energy below 200 Hz: 19 to 23 % in the recordings, 12 % in the model (section 15). Its source on the
+   board (a low thump from the trigger pulse, or the body cell's own skirt) is not identified.
+
+Still to check in Cubase (not testable outside a host): the MIDI LED on incoming notes, the green switch LEDs, a
+separate output taking its voice out of the mix, saving and switching pattern sets, a cycle over one bar, Ctrl+Z
+inside the plugin window.

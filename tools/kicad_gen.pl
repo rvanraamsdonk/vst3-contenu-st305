@@ -215,8 +215,8 @@ sub sequencer {
 TXT('StixMaster SM305: reconstruction of the Sound Master Stix Programma ST-305. Sheet 1 area: sound generators', 10, 6, 2.5);
 TXT('Values without a mark: Boss DR-55 service notes (Feb 21, 1980). Values with ~ : fitted to the sample recordings. See docs/technical.md for confidence per block.', 10, 9);
 ($OX, $OY) = (14, 26);  bass_drum('~47n');
-($OX, $OY) = (104, 20); drum_cell('LT', 'LOW TOM   DR-55 SD cell (B)   127 Hz (C)', '~18n');
-($OX, $OY) = (104, 54); drum_cell('HT', 'HI TOM   DR-55 SD cell (B)   174 Hz (C)', '~12n');
+($OX, $OY) = (104, 20); drum_cell('LT', 'LOW TOM   DR-55 SD cell (B)   138 Hz, trimmer 120 to 155 Hz (C)', '~15n');
+($OX, $OY) = (104, 54); drum_cell('HT', 'HI TOM   DR-55 SD cell (B)   180 Hz, trimmer 165 to 195 Hz (C)', '~12n');
 ($OX, $OY) = (104, 88); drum_cell('SD', 'SNARE BODY   DR-55 SD cell (B)   247 Hz (C)   noise path: sheet 2', '~8.2n');
 ($OX, $OY) = (20, 66);  metal_source('~1.5n', '~1.5n', '~1.2n', '~1.2n', '~1n', '~1n');
 ($OX, $OY) = (176, 26); metal_voice('CH', 'CLOSED HI-HAT   DR-55 hi-hat stage (B)   tank 8.6 kHz, 46 ms (C)', '18n', '~7.5n', 'HH_OUT');

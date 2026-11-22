@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(StixMaster VERSION 0.1.0 LANGUAGES C CXX)
+project(StixMaster VERSION 0.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -104,7 +104,7 @@ if(STIXMASTER_BUILD_SNAPSHOT)
         JucePlugin_Name="StixMaster" JucePlugin_Desc="StixMaster" JucePlugin_Manufacturer="Contenu"
         JucePlugin_ManufacturerCode=0x436e746e JucePlugin_PluginCode=0x536d3335
         JucePlugin_IsSynth=1 JucePlugin_WantsMidiInput=1 JucePlugin_ProducesMidiOutput=0 JucePlugin_IsMidiEffect=0
-        JucePlugin_VersionCode=0x100 JucePlugin_VersionString="${PROJECT_VERSION}"
+        JucePlugin_VersionCode=0x200 JucePlugin_VersionString="${PROJECT_VERSION}"
         JucePlugin_Build_Standalone=1)
     target_link_libraries(ui_snapshot PRIVATE StixMasterFonts juce::juce_audio_utils juce::juce_recommended_config_flags)
 endif()
@@ -125,7 +125,7 @@ target_compile_definitions(plugin_tests PRIVATE
     JucePlugin_Name="StixMaster" JucePlugin_Desc="StixMaster" JucePlugin_Manufacturer="Contenu"
     JucePlugin_ManufacturerCode=0x436e746e JucePlugin_PluginCode=0x536d3335
     JucePlugin_IsSynth=1 JucePlugin_WantsMidiInput=1 JucePlugin_ProducesMidiOutput=0 JucePlugin_IsMidiEffect=0
-    JucePlugin_VersionCode=0x100 JucePlugin_VersionString="${PROJECT_VERSION}"
+    JucePlugin_VersionCode=0x200 JucePlugin_VersionString="${PROJECT_VERSION}"
     JucePlugin_Build_Standalone=1)
 target_link_libraries(plugin_tests PRIVATE StixMasterFonts juce::juce_audio_utils juce::juce_recommended_config_flags)
 add_test(NAME plugin_tests COMMAND plugin_tests)

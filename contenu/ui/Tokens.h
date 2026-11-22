@@ -57,7 +57,7 @@ namespace contenu::tokens
     X (origin,      "origin",      0xff3f7fd6, "Origin (azure)") \
     X (orchestra,   "orchestra",   0xffe6c229, "Siel Orchestra (gold)") \
     X (kestrel,     "kestrel",     0xff8a5cd6, "Kestrel (violet)") \
-    X (octet,       "octet",       0xff7d6be0, "Octet (violet)") \
+    X (ds8,         "ds8",         0xff7d6be0, "DS8 (violet)") \
     X (stixMaster,  "stixmaster",  0xff9bd13a, "StixMaster (lime)")
 
 struct Colour   { const char* name; std::uint32_t argb; const char* role; };
