@@ -24,7 +24,7 @@ public:
 
     void prepare (double sampleRate)
     {
-        sr = sampleRate; lp = 0.0;
+        sr = sampleRate; toneLp.reset();
         smoothK = 1.0 - std::exp (-1.0 / (0.02 * sr));          // controls move over about 20 ms
         level = panel.slider; volume = panel.volume; tone = panel.tone;
         updateTone();
@@ -46,7 +46,7 @@ public:
         }
         volume += (panel.volume - volume) * smoothK;
         if (std::abs (panel.tone - tone) > 1.0e-4) { tone += (panel.tone - tone) * smoothK; updateTone(); }
-        lp = toneK * lp + (1.0 - toneK) * sum;
+        const double lp = toneLp.lowPass (sum);
         const double vol = volume * 0.1;
         return saturate (lp * vol * vol * outputGain);
     }
@@ -65,10 +65,11 @@ private:
     {
         const double t = (tone - 1.0) / 19.0;
         const double fc = toneSoftHz * std::pow (toneHardHz / toneSoftHz, t);
-        toneK = std::exp (-2.0 * pi * fc / sr);
+        toneLp.set (sr, fc);
     }
 
-    double sr = 44100.0, lp = 0.0, smoothK = 1.0, toneK = 0.0, volume = 8.0, tone = 10.0;
+    double sr = 44100.0, smoothK = 1.0, volume = 8.0, tone = 10.0;
+    OnePole toneLp;
     std::array<double, numOutputs> level {};
 };
 }

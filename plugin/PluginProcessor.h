@@ -110,7 +110,7 @@ private:
 
     double sr = 44100.0, samplesToStep = 0.0;
     long long lastHostStep = -1;
-    bool wasRunning = false, wasWriting = false;
+    bool wasRunning = false, wasWriting = false, voicesApplied = false;
     std::atomic<int> pendingKey { 0 }, shownStep { -1 }, shownBar { 0 };
     std::atomic<bool> pendingClear { false };
 

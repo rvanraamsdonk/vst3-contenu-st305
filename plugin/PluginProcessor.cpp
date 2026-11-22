@@ -57,6 +57,7 @@ void StixMasterProcessor::prepareToPlay (double sampleRate, int)
 {
     sr = sampleRate;
     voices.prepare (sr);
+    voicesApplied = false;
     readPanel();
     mix.prepare (sr);
     samplesToStep = 0.0; lastHostStep = -1; wasRunning = false;
@@ -68,10 +69,14 @@ void StixMasterProcessor::readPanel()
     mix.panel.accent = value (ids::levelACC);
     mix.panel.volume = value (ids::volume);
     mix.panel.tone = value (ids::tone);
-    voices.settings.ltHz = value (ids::tuneLT);
-    voices.settings.htHz = value (ids::tuneHT);
-    voices.settings.ageing = value (ids::ageing) * 0.1;
-    voices.apply();
+    // the voices' filters are worked out again only when a setting that shapes them moves
+    const double lt = value (ids::tuneLT), ht = value (ids::tuneHT), age = value (ids::ageing) * 0.1;
+    if (lt != voices.settings.ltHz || ht != voices.settings.htHz || age != voices.settings.ageing || ! voicesApplied)
+    {
+        voices.settings.ltHz = lt; voices.settings.htHz = ht; voices.settings.ageing = age;
+        voices.apply();
+        voicesApplied = true;
+    }
     sequencer.rhythm = (int) value (ids::rhythm);
     sequencer.variation = (Variation) (int) value (ids::variation);
     sequencer.fillInBars = 4 << (int) value (ids::fillIn);

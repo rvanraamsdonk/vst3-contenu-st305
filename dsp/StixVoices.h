@@ -59,23 +59,63 @@ struct Envelope
     double sr = 44100.0, v = 0.0, k = 0.0;
 };
 
-// Tuned collector load (coil and capacitor): a band-pass.
+// One-pole filter, bilinear with the cutoff pre-warped (topology-preserving form): the same response at every sample rate
+// up to the top of the audio band, unlike a matched one-pole, whose response near half the sample rate moves with the rate.
+struct OnePole
+{
+    void set (double sampleRate, double freq) { const double g = std::tan (pi * std::min (freq, 0.49 * sampleRate) / sampleRate); G = g / (1.0 + g); }
+    double lowPass (double in) { const double v = (in - s) * G, y = v + s; s = y + v; return y; }
+    double highPass (double in) { return in - lowPass (in); }
+    void reset() { s = 0.0; }
+    double G = 0.0, s = 0.0;
+};
+
+// Second-order Butterworth low-pass section (bilinear, pre-warped); four in a row make the band limit.
+struct LowPass2
+{
+    void set (double sampleRate, double freq, double q)
+    {
+        const double w = 2.0 * pi * std::min (freq, 0.45 * sampleRate) / sampleRate, alpha = std::sin (w) / (2.0 * q), c = std::cos (w), a0 = 1.0 + alpha;
+        b0 = b2 = (1.0 - c) * 0.5 / a0; b1 = (1.0 - c) / a0; a1 = -2.0 * c / a0; a2 = (1.0 - alpha) / a0;
+    }
+    double tick (double in) { const double out = b0 * in + z1; z1 = b1 * in - a1 * out + z2; z2 = b2 * in - a2 * out; return out; }
+    void reset() { z1 = z2 = 0.0; }
+    double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0, z1 = 0, z2 = 0;
+};
+
+// Tuned collector load (coil and capacitor): a band-pass, matched to the analog response instead of a bilinear design. A
+// bilinear band-pass falls to nothing at half the sample rate, so at 44.1 kHz its upper skirt above 9 kHz would be much
+// steeper than at 96 kHz, and the hi-hat would change with the rate. Here the poles are the analog poles (impulse
+// invariant), the numerator keeps the zero at DC and is solved so the gain equals the analog gain at the centre (1) and
+// at half the sample rate.
 struct Tank
 {
     void set (double sampleRate, double freq, double q)
     {
-        const double w = 2.0 * pi * freq / sampleRate, alpha = std::sin (w) / (2.0 * q), a0 = 1.0 + alpha;
-        b0 = alpha / a0; b2 = -alpha / a0; a1 = -2.0 * std::cos (w) / a0; a2 = (1.0 - alpha) / a0;
+        const double w = 2.0 * pi * freq / sampleRate, zeta = 1.0 / (2.0 * q);
+        a1 = zeta <= 1.0 ? -2.0 * std::exp (-zeta * w) * std::cos (std::sqrt (1.0 - zeta * zeta) * w)
+                         : -2.0 * std::exp (-zeta * w) * std::cosh (std::sqrt (zeta * zeta - 1.0) * w);
+        a2 = std::exp (-2.0 * zeta * w);
+        // analog gain at half the sample rate
+        const double r = pi / w, analogNyquist = (r / q) / std::sqrt ((1.0 - r * r) * (1.0 - r * r) + (r / q) * (r / q));
+        // numerator (1 - z^-1)(c0 + c1 z^-1): c0 - c1 from the Nyquist gain, then c0 from the gain at the centre
+        const double d = analogNyquist * (1.0 - a1 + a2) * 0.5;
+        const double cw = std::cos (w), sw = std::sin (w);
+        const double denAtCentre = (1.0 + a1 * cw + a2 * std::cos (2.0 * w)) * (1.0 + a1 * cw + a2 * std::cos (2.0 * w))
+                                 + (a1 * sw + a2 * std::sin (2.0 * w)) * (a1 * sw + a2 * std::sin (2.0 * w));
+        const double s2 = std::sin (w * 0.5), P = denAtCentre / (4.0 * s2 * s2), k = 1.0 + cw;
+        const double c0 = (d * k + std::sqrt (std::max (0.0, d * d * k * k - 2.0 * k * (d * d - P)))) / (2.0 * k), c1 = c0 - d;
+        b0 = c0; b1 = c1 - c0; b2 = -c1;
     }
     double tick (double in)
     {
         const double out = b0 * in + z1;
-        z1 = -a1 * out + z2;
+        z1 = b1 * in - a1 * out + z2;
         z2 = b2 * in - a2 * out;
         return out;
     }
     void reset() { z1 = z2 = 0.0; }
-    double b0 = 0, b2 = 0, a1 = 0, a2 = 0, z1 = 0, z2 = 0;
+    double b0 = 0, b1 = 0, b2 = 0, a1 = 0, a2 = 0, z1 = 0, z2 = 0;
 };
 
 // Six free-running Schmitt-trigger oscillators (TC4584), summed. Band-limited steps keep the edges clean.
@@ -123,13 +163,14 @@ struct VoiceSettings
     double bdHz = 85.0,  bdRing = 0.034, bdSweep = 0.0;
     double ltHz = 138.0, ltRing = 0.041, ltSweep = 0.10;
     double htHz = 180.0, htRing = 0.026, htSweep = 0.14;
-    double sdHz = 247.0, sdRing = 0.012, sdSweep = 0.06;
-    double sdNoiseSeconds = 0.017, sdNoiseLevel = 0.95, sdNoiseCurve = 2.5, sdNoiseHighPassHz = 700.0, sdNoiseLowPassHz = 3500.0;
-    double hatHz = 8800.0, hatQ = 1.6, hatHighPassHz = 7600.0, chSeconds = 0.0226, ohSeconds = 0.135;
-    double cyHz = 9600.0, cyQ = 1.8, cyHighPassHz = 8500.0, cySeconds = 0.236;
+    double sdHz = 247.0, sdRing = 0.0085, sdSweep = 0.06;
+    double sdNoiseSeconds = 0.06, sdNoiseLevel = 0.13, sdNoiseCurve = 2.5, sdNoiseAttackSeconds = 0.0032, sdNoiseHighPassHz = 700.0, sdNoiseLowPassHz = 6000.0;
+    double hatHz = 8600.0, hatQ = 2.0, hatHighPassHz = 7600.0, chSeconds = 0.0226, ohSeconds = 0.135;
+    double cyHz = 9100.0, cyQ = 3.5, cyHighPassHz = 8500.0, cySeconds = 0.236;
+    double metalBandHz = 11500.0;   // top of the metal source's band: op-amp and coil losses (C); keeps every sample rate alike
     double metalSpread = 1.0;
     double ageing = 0.0;      // 0 = the unit as measured; 1 = components drifted as in a worn, older unit
-    double sdLevel = 0.7, metalLevel = 0.18;   // voice balance against the bass drum, from the recordings (technical.md, calibration)
+    double sdLevel = 0.7, metalLevel = 0.068;   // voice balance against the bass drum, from the recordings (technical.md, calibration)
     bool closedChokesOpen = false;   // not established from the sources; off = two independent stages as on the board
 };
 
@@ -143,10 +184,17 @@ public:
         sr = sampleRate;
         for (auto* d : { &bd, &lt, &ht, &sd }) d->prepare (sr);
         for (auto* e : { &sdNoise, &ch, &oh, &cy }) e->prepare (sr);
-        metal.prepare (sr);
+        // The metal source runs at about 176 kHz or more whatever the host rate, so its square waves keep the same edges and
+        // the same top end at every rate; the band limit below then takes it down to the host rate.
+        metalSteps = std::max (1, (int) std::lround (176400.0 / sr));
+        metal.prepare (sr * metalSteps);
         chTank.reset(); ohTank.reset(); cyTank.reset();
-        noiseHp = noiseLp = 0.0; noiseState = 0x2545F491u;
-        for (auto& z : hp) z = 0.0;
+        noiseState = 0x2545F491u;
+        noiseGate = 0.0;
+        for (auto* f : { &noiseLp, &noiseHp, &hatHp1, &hatHp2, &cyHp1, &cyHp2 }) f->reset();
+        for (auto& b : band) b.reset();
+        // White noise has the same power per sample at every rate, so less per hertz at a higher rate: scale it to 44.1 kHz.
+        noiseGain = std::sqrt (sr / 44100.0);
         apply();
     }
 
@@ -168,10 +216,13 @@ public:
         for (auto* e : { &sdNoise, &ch, &oh, &cy }) e->update();
         metal.spread = s.metalSpread;
         chTank.set (sr, s.hatHz, s.hatQ); ohTank.set (sr, s.hatHz, s.hatQ); cyTank.set (sr, s.cyHz, s.cyQ);
-        noiseHpCoeff = std::exp (-2.0 * pi * s.sdNoiseHighPassHz / sr);
-        noiseLpCoeff = std::exp (-2.0 * pi * s.sdNoiseLowPassHz / sr);
-        hatHpCoeff = std::exp (-2.0 * pi * s.hatHighPassHz / sr);
-        cyHpCoeff = std::exp (-2.0 * pi * s.cyHighPassHz / sr);
+        noiseLp.set (sr, s.sdNoiseLowPassHz); noiseHp.set (sr, s.sdNoiseHighPassHz);
+        // the gate capacitor charges through a resistor (DR-55: R32 120k, C19 27n = 3.2 ms), so the noise rises, then dies away
+        noiseAttackK = 1.0 - std::exp (-1.0 / (std::max (1.0e-4, s.sdNoiseAttackSeconds) * sr));
+        hatHp1.set (sr, s.hatHighPassHz); hatHp2.set (sr, s.hatHighPassHz);
+        cyHp1.set (sr, s.cyHighPassHz); cyHp2.set (sr, s.cyHighPassHz);
+        const double q[4] = { 0.5098, 0.6013, 0.9000, 2.5629 };   // eighth-order Butterworth
+        for (size_t i = 0; i < 4; ++i) band[i].set (sr * metalSteps, s.metalBandHz, q[i]);
     }
 
     // level: the height of the trigger pulse. 1 on an accented step; lower on a plain one (the accent stage sets it).
@@ -193,34 +244,36 @@ public:
     // One sample for each separate output.
     void tick (std::array<double, numOutputs>& out)
     {
-        const double m = metal.tick() * 6.0;
+        // The square waves have harmonics far above the audio band; how many depends on the sample rate. The band limit
+        // removes them, so the hi-hat and cymbal sound the same at every rate.
+        double m = 0.0;
+        for (int k = 0; k < metalSteps; ++k) { m = metal.tick() * 6.0; for (auto& b : band) m = b.tick (m); }
         // small coupling capacitors ahead of each tuned stage: two high-pass sections
-        const double mh = highPass (highPass (m, hp[0], hatHpCoeff), hp[1], hatHpCoeff) * 4.0;
-        const double mc = highPass (highPass (m, hp[2], cyHpCoeff), hp[3], cyHpCoeff) * 5.0;
-        noiseLp = noiseLpCoeff * noiseLp + (1.0 - noiseLpCoeff) * noise();
-        const double n = noiseLp * 2.0;
-        noiseHp = noiseHpCoeff * noiseHp + (1.0 - noiseHpCoeff) * n;
-        const double hissy = n - noiseHp;
+        const double mh = hatHp2.highPass (hatHp1.highPass (m)) * 4.0;
+        const double mc = cyHp2.highPass (cyHp1.highPass (m)) * 5.0;
+        const double n = noiseLp.lowPass (noise() * noiseGain) * 2.0;
+        const double hissy = noiseHp.highPass (n);
 
         out[outBD] = bd.tick();
         out[outLT] = lt.tick();
         out[outHT] = ht.tick();
-        out[outSD] = settings.sdLevel * (sd.tick() + settings.sdNoiseLevel * 0.5 * hissy * sdNoise.tick());
+        noiseGate += (sdNoise.tick() - noiseGate) * noiseAttackK;
+        out[outSD] = settings.sdLevel * (sd.tick() + settings.sdNoiseLevel * 0.5 * hissy * noiseGate);
         out[outHH] = settings.metalLevel * (chTank.tick (mh * ch.tick()) + ohTank.tick (mh * oh.tick()));
         out[outCY] = settings.metalLevel * cyTank.tick (mc * cy.tick());
     }
 
 private:
-    static double highPass (double in, double& state, double coeff) { state = coeff * state + (1.0 - coeff) * in; return in - state; }
-
     double noise()
     {
         noiseState ^= noiseState << 13; noiseState ^= noiseState >> 17; noiseState ^= noiseState << 5;
         return (double) (int32_t) noiseState / 2147483648.0;
     }
 
-    double sr = 44100.0, noiseHp = 0.0, noiseHpCoeff = 0.0, noiseLp = 0.0, noiseLpCoeff = 0.0, hatHpCoeff = 0.0, cyHpCoeff = 0.0;
-    std::array<double, 4> hp {};
+    double sr = 44100.0, noiseGain = 1.0, noiseGate = 0.0, noiseAttackK = 1.0;
+    int metalSteps = 1;
+    OnePole noiseLp, noiseHp, hatHp1, hatHp2, cyHp1, cyHp2;
+    std::array<LowPass2, 4> band;
     uint32_t noiseState = 0x2545F491u;
     DrumCell bd, lt, ht, sd;
     Envelope sdNoise, ch, oh, cy;

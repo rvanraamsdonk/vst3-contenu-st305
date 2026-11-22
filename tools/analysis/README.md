@@ -11,6 +11,8 @@ Inputs are in `docs/reference`. Results are recorded in `docs/technical.md`.
 | `oscillator_search.pl` | base frequencies of the six metal oscillators, fitted to those lines |
 | `segments.pl` | the eight rhythms in a long recording, with onset intervals |
 | `transcribe_steps.pl` | per-step voice detection in a long recording |
+| `compare_hits.cpp` | every voice against both sample sets at four sample rates; `--write` makes listening files |
+| `calibrate.cpp` | tone, trigger-strength, step-level balance and hi-hat choke measurements on the recordings and the engine |
 | `engine_check.cpp` | engine pitch at four sample rates, mix peak, CPU |
 | `../kicad_gen.pl` | writes the KiCad schematic |
 

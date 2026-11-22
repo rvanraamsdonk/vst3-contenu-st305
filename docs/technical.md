@@ -252,17 +252,23 @@ were analysed for pitch (zero crossings), decay (2 ms RMS envelope) and spectrum
 ## 9. Engine model
 
 Code: `dsp/StixVoices.h`, `dsp/StixMix.h`. Tests: `tests/engine_tests.cpp`. Renders: `tools/render.cpp`
-(`build\Release\render.exe out` writes one WAV per voice and `demo.wav`).
+(`build\Release\render.exe out` writes one WAV per voice and `demo.wav`). Comparison with the recordings:
+`tools/analysis/compare_hits.cpp` (section 15).
 
 | Block | Model | Set by |
 | --- | --- | --- |
 | BD, LT, HT, SD body | resonator kicked by the trigger; frequency and ring time are the cell's network; pitch a little higher while the swing is large | `VoiceSettings` (Hz, ring time constant, sweep) |
-| SD noise | white noise, 700 Hz to 3.5 kHz band, through an envelope of 17 ms | noise seconds, level, band |
-| Metal source | six band-limited square oscillators, summed | six frequencies, spread |
-| CH, OH | source through two high-pass sections (coupling capacitors) and a tuned stage at 8.8 kHz, envelope 22.6 ms and 135 ms | hat Hz, Q, seconds |
-| CY | same source, tuned stage at 10.2 kHz, envelope 236 ms | cymbal Hz, Q, seconds |
+| SD noise | white noise, 700 Hz to 6 kHz band, through a gate that rises in 3.2 ms and dies away with a 60 ms time constant | noise seconds, attack, level, band |
+| Metal source | six band-limited square oscillators, summed, run at about 176 kHz whatever the host rate, then an eighth-order low-pass at 11.5 kHz | six frequencies, spread, band |
+| CH, OH | source through two high-pass sections at 7.6 kHz (coupling capacitors) and a tuned stage at 8.6 kHz, Q 2, envelope 22.6 ms and 135 ms | hat Hz, Q, seconds |
+| CY | same source, high-pass at 8.5 kHz, tuned stage at 9.1 kHz, Q 3.5, envelope 236 ms | cymbal Hz, Q, seconds |
 | Accent | the trigger height: 1 on an accented step, lower on a plain one; the snare noise follows it with a power of 2.5 | `Mix::accentDepthDb`, `sdNoiseCurve` |
 | Mix | sliders and volume smoothed over 20 ms, separate outputs remove a voice from the mix, tone as one-pole treble cut, soft-knee output stage | `PanelLevels`, `outputGain` |
+
+Every filter gives the same response at every sample rate: one-poles are bilinear with the cutoff pre-warped, the
+tuned stages are matched to the analog band-pass (analog poles; numerator solved for the analog gain at the centre
+and at half the sample rate), and the snare noise is scaled to 44.1 kHz. Each voice's level stays within 0.4 dB and
+its decay within one 2 ms measuring step from 44.1 to 192 kHz (engine tests).
 
 Test results (48 kHz), with the measured range each must fall in:
 
@@ -273,16 +279,16 @@ Test results (48 kHz), with the measured range each must fall in:
 | LT pitch | 138 Hz | 127 to 151 |
 | LT decay to -20 dB | 100 ms | 82 to 108 |
 | HT pitch, onset pitch | 180 Hz, 190 Hz | 174 to 185, 187 to 216 |
-| HT decay to -20 dB | 60 ms | 42 to 78 |
-| SD body | 247 Hz | 247 |
-| SD decay to -20 dB | 32 ms | 24 to 34 |
-| CH decay to -20 dB | 56 ms | 46 to 58 |
+| HT decay to -20 dB | 62 ms | 42 to 78 |
+| SD body | 250 Hz | 247 |
+| SD decay to -20 dB | 22 ms | 24 to 30 |
+| SD share above 1 kHz, whole hit | 2.9 % | 1.8 to 2.8 % |
+| CH decay to -20 dB | 50 ms | 46 to 58 |
+| CH share 7 to 10 kHz / above 10 kHz | 63 / 19 % | 57 to 64 / 15 to 21 % |
 | OH decay to -20 dB | 310 ms | 310 |
-| CY decay to -20 dB | 540 ms | 544 |
+| CY decay to -20 dB | 542 ms | 544 |
+| CY share 7 to 10 kHz / above 10 kHz | 68 / 23 % | 68 / 23 % |
 | Accent at ACC 10 | 6 dB | not measurable from the sources (section 15) |
-
-Band balance of the renders against the recordings (share of energy, 4 to 9 kHz / 9 to 18 kHz): CH 74 / 23
-against 60 to 68 / 29 to 39; CY 40 / 59 against 36 / 63. Snare, 200 Hz to 1 kHz: 43 against 44.
 
 Calibration since: section 15.
 
@@ -398,6 +404,26 @@ Fonts in `third_party/fonts` (SIL OFL). Check without a host: `ui_snapshot <out.
   - Headroom: output stage linear to 0.6, soft knee above, never reaching 1.0; `outputGain` 0.3. Peaks: -5.5 dBFS at
     the reference panel settings, -3.0 dBFS with everything at maximum (was +3.9 dBFS).
   - CPU: coefficients are now computed when settings change; 0.3 % of one core with all voices retriggered every step.
+
+- 2026-11-22, final QC, sound package. Tool: `tools/analysis/compare_hits.cpp` (every voice against both sample sets at
+  44.1, 48, 96 and 192 kHz: peak, 50 ms level, decay, band shares, snare body and noise every 5 ms; `--write` makes
+  recording-then-engine files for listening).
+  - Sample rate. The hi-hat was 8.3 dB louder at 96 kHz and 13.7 dB at 192 kHz than at 44.1 kHz, the cymbal 9 and 13 dB;
+    the snare's noise share fell from 19 % to 4 %. Causes: square-wave harmonics above 20 kHz that only a high rate
+    carries, matched one-pole and bilinear band-pass filters whose response near half the sample rate moves with the
+    rate, and white noise whose power per hertz falls as the rate rises. Fixed as in section 9; now within 0.4 dB.
+  - Snare. The earlier fit used one 60 ms window and left the noise 12 dB too loud at the onset, dying 5 dB per 10 ms
+    against 2.3 recorded. Frame by frame (every 5 ms) the recordings show the body falling about 11 dB in its first
+    10 ms and the noise holding level for 20 ms, then falling. Refit: body ring 8.5 ms, noise gate with a 3.2 ms rise
+    (DR-55 R32 and C19) and 60 ms fall, level 0.13, band to 6 kHz. Whole-hit share above 1 kHz: model 2.9 %, recordings
+    1.8 and 2.8 %; 60 ms window: model 0.120 accented and 0.017 plain, recordings 0.137 hard and 0.017 soft. Snare step
+    level against the bass drum in the long recording: model -9.7 dB, recording -9.7 dB.
+  - Hi-hat and cymbal. Band limit 11.5 kHz, hat tank 8.6 kHz Q 2, cymbal tank 9.1 kHz Q 3.5. Shares 7 to 10 kHz / above
+    10 kHz: hi-hat 63 / 19 % (recordings 57 to 64 / 15 to 21 %), cymbal 68 / 23 % (recording 68 / 23 %).
+  - Balance. In the long recordings the hi-hat steps sit 36.5 dB below the bass drum steps (6.5 to 9.5 kHz against the
+    bass drum's band); `metalLevel` 0.068 puts the model at 36.6 dB.
+  - Still not matched: the recordings have 19 to 23 % of the snare's energy below 200 Hz, the model 12 %.
+  - CPU: 0.7 % of one core with every voice retriggered on every step (the metal source runs four times over at 44.1 kHz).
 
 ## 16. Open
 

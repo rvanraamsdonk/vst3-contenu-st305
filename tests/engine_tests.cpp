@@ -3,6 +3,7 @@
 #include "../dsp/FactoryRhythms.h"
 
 #include <algorithm>
+#include <complex>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -22,7 +23,7 @@ static std::vector<double> hit (Voice v, Output o, double seconds, double sr = 4
 {
     Voices voices; voices.prepare (sr);
     std::array<double, numOutputs> out {};
-    for (int i = 0; i < 2000; ++i) voices.tick (out);     // let the oscillators run in
+    for (int i = 0; i < (int) (sr * 0.0417); ++i) voices.tick (out);     // let the oscillators run in, the same time at every rate
     voices.trigger (v);
     std::vector<double> s ((size_t) (seconds * sr));
     for (auto& x : s) { voices.tick (out); x = out[(size_t) o]; }
@@ -70,6 +71,35 @@ static double bandShare (const std::vector<double>& s, double sr, double lo, dou
     return all > 0 ? in / all : 0.0;
 }
 
+// Share of the whole hit's power between two frequencies (FFT of the full length, 20 Hz to 20 kHz).
+static double fullShare (const std::vector<double>& s, double sr, double lo, double hi)
+{
+    size_t n = 1; while (n < s.size()) n <<= 1;
+    std::vector<std::complex<double>> x (n);
+    for (size_t i = 0; i < s.size(); ++i) x[i] = s[i];
+    for (size_t i = 1, j = 0; i < n; ++i) { size_t bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) std::swap (x[i], x[j]); }
+    for (size_t len = 2; len <= n; len <<= 1)
+    {
+        const std::complex<double> wl (std::cos (-2 * pi / (double) len), std::sin (-2 * pi / (double) len));
+        for (size_t i = 0; i < n; i += len) { std::complex<double> w (1); for (size_t k = 0; k < len / 2; ++k) { auto u = x[i + k], v = x[i + k + len / 2] * w; x[i + k] = u + v; x[i + k + len / 2] = u - v; w *= wl; } }
+    }
+    double in = 0, all = 0;
+    for (size_t k = 1; k < n / 2; ++k)
+    {
+        const double f = (double) k * sr / (double) n, p = std::norm (x[k]);
+        if (f < 20.0 || f > 20000.0) continue;
+        all += p; if (f >= lo && f < hi) in += p;
+    }
+    return all > 0 ? in / all : 0.0;
+}
+
+static double rms50 (const std::vector<double>& s, double sr)
+{
+    const size_t n = std::min (s.size(), (size_t) (sr * 0.05)); double e = 0;
+    for (size_t i = 0; i < n; ++i) e += s[i] * s[i];
+    return std::sqrt (e / (double) n);
+}
+
 int main()
 {
     const double sr = 48000.0;
@@ -100,8 +130,11 @@ int main()
     { double best = 0, bestF = 0; for (double f = 150.0; f <= 400.0; f += 1.0) { double re = 0, im = 0; for (size_t i = 0; i < (size_t) (sr * 0.04); ++i) { re += sd[i] * std::cos (2 * pi * f * (double) i / sr); im += sd[i] * std::sin (2 * pi * f * (double) i / sr); } const double p = re * re + im * im; if (p > best) { best = p; bestF = f; } }
       within ("SD body pitch Hz", bestF, 242.0, 252.0); }
     within ("SD decay to -20 dB ms", decayMs (sd, sr, 20), 20.0, 40.0);
-    // Accented snare: the recordings put 0.137 of its energy above 1 kHz (calibrate sets), which this measure reads as about 0.19.
-    within ("SD share above 1 kHz, accented", bandShare (sd, sr, 1000.0, 20000.0), 0.12, 0.28);
+    // Accented snare, first 50 ms: the recordings put 0.112 and 0.137 of their energy above 1 kHz (calibrate sets); this
+    // measure reads the model's 0.120 as about 0.14.
+    within ("SD share above 1 kHz, accented", bandShare (sd, sr, 1000.0, 20000.0), 0.11, 0.20);
+    // The whole hit: almost all of it is the body. Recordings 0.018 and 0.028 (compare_hits).
+    within ("SD share above 1 kHz, whole hit", fullShare (sd, sr, 1000.0, 20000.0), 0.012, 0.040);
     {   // A plain step is much darker: the noise gate follows the trigger height steeply (recordings: 0.017 soft, 0.137 hard).
         Voices voices; voices.prepare (sr); Mix mix; mix.prepare (sr);
         std::array<double, numOutputs> out {};
@@ -122,6 +155,41 @@ int main()
     auto cy = hit (CY, outCY, 2.0);
     within ("CY decay to -20 dB ms", decayMs (cy, sr, 20), 462.0, 626.0);
     within ("CY share of power 6 to 14 kHz", bandShare (cy, sr, 6000.0, 14000.0), 0.6, 1.0);
+    // Where the metal voices put their energy (compare_hits, whole hit). Recordings: hi-hat 7 to 10 kHz 0.57 and 0.64,
+    // above 10 kHz 0.15 and 0.21; cymbal 0.68 and 0.23.
+    within ("CH share 7 to 10 kHz", fullShare (ch, sr, 7000.0, 10000.0), 0.52, 0.70);
+    within ("CH share above 10 kHz", fullShare (ch, sr, 10000.0, 20000.0), 0.12, 0.26);
+    within ("CY share 7 to 10 kHz", fullShare (cy, sr, 7000.0, 10000.0), 0.60, 0.76);
+    within ("CY share above 10 kHz", fullShare (cy, sr, 10000.0, 20000.0), 0.16, 0.30);
+
+    // Every voice the same at every sample rate: level of the first 50 ms within 1 dB of 44.1 kHz, decay within 5 % (at least one 2 ms step).
+    {
+        struct V { Voice v; Output o; double seconds; const char* name; };
+        const V all[] = { { BD, outBD, 0.5, "BD" }, { LT, outLT, 0.5, "LT" }, { HT, outHT, 0.5, "HT" }, { SD, outSD, 0.5, "SD" },
+                          { CH, outHH, 0.5, "CH" }, { OH, outHH, 1.0, "OH" }, { CY, outCY, 2.0, "CY" } };
+        for (const auto& v : all)
+        {
+            const auto base = hit (v.v, v.o, v.seconds, 44100.0);
+            const double baseLevel = rms50 (base, 44100.0), baseDecay = decayMs (base, 44100.0, 20);
+            double worstDb = 0.0, worstDecay = 0.0;
+            for (double rate : { 48000.0, 88200.0, 96000.0, 192000.0 })
+            {
+                const auto s = hit (v.v, v.o, v.seconds, rate);
+                const double db = 20.0 * std::log10 (rms50 (s, rate) / baseLevel), dd = decayMs (s, rate, 20) - baseDecay;
+                if (std::abs (db) > std::abs (worstDb)) worstDb = db;
+                if (std::abs (dd) > std::abs (worstDecay)) worstDecay = dd;
+            }
+            const std::string a = std::string (v.name) + " level, worst rate against 44.1 kHz, dB";
+            const std::string b = std::string (v.name) + " decay, worst rate against 44.1 kHz, ms";
+            within (a.c_str(), worstDb, -1.0, 1.0);
+            const double allow = std::max (2.0, 0.05 * baseDecay);   // the decay is read in 2 ms steps
+            within (b.c_str(), worstDecay, -allow, allow);
+        }
+        // Snare noise share must hold too: it used to fall from 0.19 to 0.04 between 44.1 and 192 kHz.
+        const double s44 = fullShare (hit (SD, outSD, 0.5, 44100.0), 44100.0, 1000.0, 20000.0);
+        const double s192 = fullShare (hit (SD, outSD, 0.5, 192000.0), 192000.0, 1000.0, 20000.0);
+        within ("SD share above 1 kHz, 192 against 44.1 kHz", s192 / s44, 0.8, 1.25);
+    }
     // Balance: the hi-hat sits far below the bass drum (recordings, step levels in their own bands: about 37 dB; set 1 peaks: 18 to 25 dB).
     within ("CH peak against BD peak, dB", 20.0 * std::log10 (*std::max_element (ch.begin(), ch.end()) / *std::max_element (bd.begin(), bd.end())), -26.0, -14.0);
 

@@ -159,7 +159,7 @@ sub noise_gen {
 }
 # Snare noise gate: DR-55 Q11.
 sub snare_gate {
-  TXT('SNARE NOISE GATE   DR-55 (C)   envelope 27n: 24 to 34 ms measured', 0, -9, 1.8);
+  TXT('SNARE NOISE GATE   DR-55 (C)   27n charged through 120k: rises in 3.2 ms, dies away over about 60 ms (fitted)', 0, -9, 1.8);
   LBL('TRIG_SD', 0, 4, 'right'); W(0, 4, 2, 4); DH('1S2473', 4, 4); W(6, 4, 8, 4); RH('120k', 10, 4); W(12, 4, 14, 4, 16, 4); J(14, 4);
   W(14, 4, 14, 6); CV('27n', 14, 8); GND(14, 10);
   RH('2.2M', 18, 4); W(20, 4, 22, 4, 24, 4); J(22, 4); NPN('2SC1815', 26, 4); W(27, 6, 27, 8); GND(27, 8);
@@ -219,9 +219,9 @@ TXT('Values without a mark: Boss DR-55 service notes (Feb 21, 1980). Values with
 ($OX, $OY) = (104, 54); drum_cell('HT', 'HI TOM   DR-55 SD cell (B)   174 Hz (C)', '~12n');
 ($OX, $OY) = (104, 88); drum_cell('SD', 'SNARE BODY   DR-55 SD cell (B)   247 Hz (C)   noise path: sheet 2', '~8.2n');
 ($OX, $OY) = (20, 66);  metal_source('~1.5n', '~1.5n', '~1.2n', '~1.2n', '~1n', '~1n');
-($OX, $OY) = (176, 26); metal_voice('CH', 'CLOSED HI-HAT   DR-55 hi-hat stage (B)   46 ms (C)', '18n', '6.8n', 'HH_OUT');
-($OX, $OY) = (176, 62); metal_voice('OH', 'OPEN HI-HAT   same stage, long envelope   310 ms (C)', '~68n', '6.8n', 'HH_OUT');
-($OX, $OY) = (176, 98); metal_voice('CY', 'CYMBAL   second coil near 9 kHz, 544 ms to -20 dB (C)', '~220n', '~6.8n');
+($OX, $OY) = (176, 26); metal_voice('CH', 'CLOSED HI-HAT   DR-55 hi-hat stage (B)   tank 8.6 kHz, 46 ms (C)', '18n', '~7.5n', 'HH_OUT');
+($OX, $OY) = (176, 62); metal_voice('OH', 'OPEN HI-HAT   same stage, long envelope   310 ms (C)', '~68n', '~7.5n', 'HH_OUT');
+($OX, $OY) = (176, 98); metal_voice('CY', 'CYMBAL   second coil, tank 9.1 kHz Q 3.5, 544 ms to -20 dB (C)', '~220n', '~6.8n');
 
 TXT('Sheet 2 area: supply, noise, snare gate, outputs, accent, mix, tone', 10, 140, 2.5);
 ($OX, $OY) = (14, 152);  noise_gen();
