@@ -163,8 +163,8 @@ public:
         fillIn.setTooltip ("Fill-in: bar B every 4, 8 or 16 bars");
         variation.setTooltip ("Variation: A, B, A then B, or fill-in");
         mode.setTooltip ("Play, or write a rhythm step by step");
-        start.setTooltip ("START. In WRITE mode: a note on this step");
-        stop.setTooltip ("STOP. In WRITE mode: a rest on this step");
+        start.setTooltip ("START: the rhythm plays, from the host's transport when following it. In WRITE mode: a note on this step");
+        stop.setTooltip ("STOP: the rhythm stays silent, also while the host plays; MIDI notes still sound. In WRITE mode: a rest on this step");
         clear.setTooltip ("CLEAR the bar being written (WRITE mode)");
         undoKey.setTooltip ("Undo pattern edit (Ctrl+Z)");
         redoKey.setTooltip ("Redo pattern edit (Ctrl+Y)");
@@ -312,7 +312,12 @@ private:
     }
     static float faderX (int i) { static const float x[7] = { 206.7f, 269.3f, 331.7f, 395.0f, 458.3f, 521.7f, 585.0f }; return x[i]; }
     bool writing() const { return (int) processor.apvts.getRawParameterValue (ids::mode)->load() == 1; }
-    void setRun (bool on) { if (auto* p = processor.apvts.getParameter (ids::run)) p->setValueNotifyingHost (on ? 1.0f : 0.0f); }
+    // START arms the rhythm and runs the clock; STOP stops both, so the rhythm stays silent even while the host plays
+    void setRun (bool on)
+    {
+        for (auto* id : { ids::run, ids::rhythmOn })
+            if (auto* p = processor.apvts.getParameter (id)) p->setValueNotifyingHost (on ? 1.0f : 0.0f);
+    }
 
     // Name for screen readers and hosts, a tooltip, and double-click back to the default.
     void describe (juce::Slider& s, const juce::String& name)
@@ -700,7 +705,8 @@ private:
         // where the clock comes from, and the tempo it runs at
         const int transport = processor.transport.load();
         const juce::String bpm = juce::String (processor.shownBpm.load(), 1) + " BPM";
-        const juce::String right = transport == 2 ? "HOST " + bpm : transport == 1 ? "FREE " + bpm : transport == 3 ? juce::String() : "STOP " + bpm;
+        const juce::String right = transport == 2 ? "HOST " + bpm : transport == 4 ? "OFF  HOST " + bpm : transport == 1 ? "FREE " + bpm
+                                 : transport == 3 ? juce::String() : "STOP " + bpm;
         undoKey.setActive (processor.canUndo()); redoKey.setActive (processor.canRedo());
         patternName.setName (processor.currentPatternSet);
         float midi = midiLevel * 0.75f;

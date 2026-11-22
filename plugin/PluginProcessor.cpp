@@ -36,6 +36,7 @@ APVTS::ParameterLayout StixMasterProcessor::layout()
     l.add (std::make_unique<C> (id (ids::mode), "Mode", juce::StringArray { "PLAY", "WRITE" }, 0));
     l.add (std::make_unique<C> (id (ids::sound), "Sound", juce::StringArray { "BD", "LT", "HT", "SD", "CH", "OH", "CY", "ACC" }, 0));
     l.add (std::make_unique<B> (id (ids::run), "Start/Stop", false));
+    l.add (std::make_unique<B> (id (ids::rhythmOn), "Rhythm on", true));
     l.add (std::make_unique<B> (id (ids::hostSync), "Follow host", true));
     l.add (std::make_unique<F> (id (ids::tuneLT), "Low tom tuning", juce::NormalisableRange<float> (120.0f, 155.0f, 0.1f), 138.0f));
     l.add (std::make_unique<F> (id (ids::tuneHT), "High tom tuning", juce::NormalisableRange<float> (165.0f, 195.0f, 0.1f), 180.0f));
@@ -117,18 +118,23 @@ void StixMasterProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     }
 
     // Host position.
-    bool hostPlaying = false; double hostBpm = 120.0, hostPpq = 0.0;
+    bool hostPlaying = false, hostLooping = false; double hostBpm = 120.0, hostPpq = 0.0, loopStart = 0.0, loopEnd = 0.0;
     if (auto* ph = getPlayHead())
         if (auto pos = ph->getPosition())
         {
             hostPlaying = pos->getIsPlaying();
             if (auto b = pos->getBpm()) hostBpm = *b;
             if (auto q = pos->getPpqPosition()) hostPpq = *q;
+            if (auto loop = pos->getLoopPoints(); loop && pos->getIsLooping() && loop->ppqEnd > loop->ppqStart)
+            {
+                hostLooping = true; loopStart = loop->ppqStart; loopEnd = loop->ppqEnd;
+            }
         }
 
     const bool writing = (int) value (ids::mode) == 1;
     const bool sync = value (ids::hostSync) > 0.5f && ! writing;
     const bool run = value (ids::run) > 0.5f && ! writing;
+    const bool rhythmOn = value (ids::rhythmOn) > 0.5f;   // off: the host's transport does not start the rhythm
     const int soundTrack = (int) value (ids::sound);
     const int accentAt = (int) value (ids::accentVelocity);
 
@@ -145,7 +151,7 @@ void StixMasterProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     const double stepsPerBeat = triplets ? 3.0 : 4.0;
     const double hostSamplesPerStep = sr * 60.0 / stepsPerBeat / juce::jmax (20.0, hostBpm);
     const double freeSamplesPerStep = sr * stepSeconds (tempoDialToBpm (value (ids::tempo))) * (triplets ? 4.0 / 3.0 : 1.0);
-    transport.store (writing ? 3 : (sync && hostPlaying) ? 2 : run ? 1 : 0);
+    transport.store (writing ? 3 : (sync && hostPlaying) ? (rhythmOn ? 2 : 4) : run ? 1 : 0);
     shownBpm.store ((float) ((sync && hostPlaying) ? hostBpm : tempoDialToBpm (value (ids::tempo))));
 
     auto midiIt = midi.begin();
@@ -174,15 +180,24 @@ void StixMasterProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
             if (const int key = pendingKey.exchange (0)) fire (sequencer.write (soundTrack, key == 1));
             shownStep.store (sequencer.writePosition()); shownBar.store (sequencer.writeBarIndex());
         }
+        else if (sync && hostPlaying && ! rhythmOn) shownStep.store (-1);
         else if (sync && hostPlaying)
         {
-            const long long step = (long long) std::floor (hostPpq * stepsPerBeat + (double) i / hostSamplesPerStep + 1.0e-9);
+            // Where the host is at this sample: the block's position moved on, folded back into the cycle when the
+            // host loops, so the bar after the loop end never sounds and the loop start is not played twice.
+            double beat = hostPpq + (double) i / hostSamplesPerStep / stepsPerBeat;
+            if (hostLooping && hostPpq < loopEnd && beat >= loopEnd) beat = loopStart + std::fmod (beat - loopStart, loopEnd - loopStart);
+            const double exact = beat * stepsPerBeat;
+            const long long step = (long long) std::floor (exact + 1.0e-9);
+            // Started or relocated between two steps: wait for the next step instead of sounding this one late.
+            if (lastHostStep < 0 && (exact - (double) step) * hostSamplesPerStep > 1.0) lastHostStep = step;
             if (step != lastHostStep && step >= 0)
             {
                 lastHostStep = step;
                 sequencer.locate (step);
                 shownStep.store (sequencer.currentStep()); shownBar.store (sequencer.currentBar());
                 fire (sequencer.clock());
+                ++stepsPlayed;
             }
         }
         else if (run)
@@ -193,6 +208,7 @@ void StixMasterProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
                 samplesToStep += freeSamplesPerStep;
                 shownStep.store (sequencer.currentStep()); shownBar.store (sequencer.currentBar());
                 fire (sequencer.clock());
+                ++stepsPlayed;
             }
         }
         else shownStep.store (-1);

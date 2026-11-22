@@ -12,10 +12,11 @@ static void check (bool ok, const char* what)
 
 struct FakeHost : juce::AudioPlayHead
 {
-    bool playing = true; double bpm = 120.0, ppq = 0.0;
+    bool playing = true, looping = false; double bpm = 120.0, ppq = 0.0, loopStart = 0.0, loopEnd = 0.0;
     juce::Optional<PositionInfo> getPosition() const override
     {
         PositionInfo p; p.setIsPlaying (playing); p.setBpm (bpm); p.setPpqPosition (ppq);
+        p.setIsLooping (looping); if (looping) p.setLoopPoints (LoopPoints { loopStart, loopEnd });
         return p;
     }
 };
@@ -89,6 +90,48 @@ int main()
         check (p.ledStep() == 3, "12 steps as triplets: beat 2 is step 4");
         host.playing = false; p.processBlock (buf, midi);
         check (p.transport.load() == 0 && p.ledStep() == -1, "host stopped: transport stopped");
+    }
+
+    {   // Rhythm off (STOP): silent while the host plays, MIDI notes still sound; saved with the project.
+        StixMasterProcessor p; FakeHost host; p.setPlayHead (&host);
+        p.prepareToPlay (sr, block);
+        set (p, ids::rhythmOn, 0.0f);
+        juce::AudioBuffer<float> buf (2, block); juce::MidiBuffer midi;
+        host.ppq = 0.0; p.processBlock (buf, midi);
+        check (p.stepsPlayed.load() == 0 && peak (buf, 0) == 0.0f, "rhythm off: nothing plays while the host plays");
+        check (p.transport.load() == 4, "rhythm off: readout says OFF");
+        midi.addEvent (juce::MidiMessage::noteOn (10, 36, (juce::uint8) 120), 0);
+        host.ppq = 0.25; p.processBlock (buf, midi);
+        check (peak (buf, 0) > 0.01f, "rhythm off: MIDI notes still sound");
+        juce::MemoryBlock m; p.getStateInformation (m);
+        StixMasterProcessor q; q.setStateInformation (m.getData(), (int) m.getSize());
+        check (q.apvts.getRawParameterValue (ids::rhythmOn)->load() < 0.5f, "rhythm off: saved with the project");
+        StixMasterProcessor fresh;
+        check (fresh.apvts.getRawParameterValue (ids::rhythmOn)->load() > 0.5f, "rhythm on by default");
+    }
+
+    {   // Cycle: a block that runs over the loop end plays the loop start once, in the right bar, and nothing after it.
+        StixMasterProcessor p; FakeHost host; p.setPlayHead (&host);
+        host.looping = true; host.loopStart = 0.0; host.loopEnd = 8.0;   // two bars
+        set (p, ids::variation, 2.0f);                                    // AB: bar A at the loop start
+        p.prepareToPlay (sr, block);
+        juce::AudioBuffer<float> buf (2, block); juce::MidiBuffer midi;
+        host.ppq = 7.9; p.processBlock (buf, midi);     // 480 samples at 120 bpm = 0.02 beats: does not reach 8.0
+        const int before = p.stepsPlayed.load();
+        host.ppq = 7.99; p.processBlock (buf, midi);    // runs over the loop end
+        check (p.stepsPlayed.load() == before + 1 && p.ledStep() == 0 && p.ledBar() == 0, "cycle: loop end plays the loop start, bar A");
+        host.ppq = 0.01; p.processBlock (buf, midi);    // the host has jumped back
+        check (p.stepsPlayed.load() == before + 1, "cycle: the loop start is not played twice");
+    }
+
+    {   // Starting between two steps: the next step plays on time; the one already under way is not played late.
+        StixMasterProcessor p; FakeHost host; p.setPlayHead (&host);
+        p.prepareToPlay (sr, block);
+        juce::AudioBuffer<float> buf (2, block); juce::MidiBuffer midi;
+        host.ppq = 0.1; p.processBlock (buf, midi);     // step 0 began 0.1 beats ago; block ends before step 1 (0.25)
+        check (p.stepsPlayed.load() == 0, "late start: the running step is not played late");
+        host.ppq = 0.24; p.processBlock (buf, midi);
+        check (p.stepsPlayed.load() == 1 && p.ledStep() == 1, "late start: the next step plays");
     }
 
     {   // MIDI notes play voices; other notes do nothing. A separate output takes its voice out of the mix.

@@ -25,6 +25,7 @@ namespace ids
     inline constexpr const char* mode = "mode";             // PLAY, WRITE
     inline constexpr const char* sound = "sound";           // BD LT HT SD CH OH CY ACC
     inline constexpr const char* run = "run";               // START / STOP when not following the host
+    inline constexpr const char* rhythmOn = "rhythmOn";     // START arms, STOP disarms: off = silent while the host plays (MIDI only)
     // settings sheet (not on the hardware)
     inline constexpr const char* hostSync = "hostSync";
     inline constexpr const char* tuneLT = "tuneLT";         // Hz
@@ -90,7 +91,8 @@ public:
     std::atomic<int> editorWidth { 880 };      // 80 percent: the size the panel opens at
     std::atomic<bool> showGrid { false };
     std::atomic<int> midiActivity { 0 };      // set on incoming MIDI, counted down by the editor (the MIDI LED)
-    std::atomic<int> transport { 0 };          // 0 stopped, 1 free run, 2 following the host, 3 write mode
+    std::atomic<int> transport { 0 };          // 0 stopped, 1 free run, 2 following the host, 3 write mode, 4 host plays, rhythm off
+    std::atomic<int> stepsPlayed { 0 };        // count of sequencer steps sounded (tests)
     std::atomic<float> shownBpm { 112.5f };
 
 private:

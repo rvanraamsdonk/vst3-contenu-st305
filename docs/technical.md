@@ -311,8 +311,11 @@ Code: `plugin/PluginProcessor.h/.cpp`. Validated with pluginval at strictness 5.
 - Parameters: the seven sliders, tempo, volume, tone, rhythm, variation, fill-in, mode, sound, start/stop; in
   settings: follow host, low and high tom tuning, accent velocity.
 - Host sync (default): while the host plays, the step is taken from the song position (sixteenth notes), so the
-  rhythm always sits on the bar and follows tempo changes and locating. When the host is stopped, or with
-  follow host off, START/STOP and the TEMPO dial run it.
+  rhythm always sits on the bar and follows tempo changes, locating and cycle loops (a block that runs over the
+  loop end is folded back to the loop start). Starting between two steps waits for the next step. When the host is
+  stopped, or with follow host off, START/STOP and the TEMPO dial run it.
+- Rhythm on (`rhythmOn`, saved with the project, on by default): START sets it, STOP clears it. Off, the rhythm
+  stays silent while the host plays and only MIDI notes sound; the readout shows OFF.
 - WRITE mode: the START and STOP keys enter a note or a rest for the track chosen with SOUND; the step sounds
   with what is stored; CLEAR empties the bar.
 - MIDI: General MIDI drum notes play the voices (35/36 BD, 37/38/40 SD, 41/43/45 LT, 47/48/50 HT, 42/44 CH,
