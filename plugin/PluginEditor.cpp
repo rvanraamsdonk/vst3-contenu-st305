@@ -576,7 +576,7 @@ private:
         g.setColour (legend);
         scale (g, { 769.5f, 121.0f }, 47.0f, 54.0f, 60.0f, -155.0f, 155.0f, twenty, 7.2f);
         stacked (g, "TEMPO", { 691.5f, 93.0f, 15.0f, 63.0f }, legend, printDark, 11.5f);
-        stacked (g, "DOWNBEAT", { 852.0f, 93.0f, 11.0f, 63.0f }, orange, legend, 7.0f);
+        stacked (g, "DOWN BEAT", { 852.0f, 93.0f, 11.0f, 63.0f }, orange, legend, 6.6f);   // two words, as printed on the unit
         g.setColour (juce::Colours::black.withAlpha (0.6f));
         g.fillEllipse (juce::Rectangle<float> (12.0f, 12.0f).withCentre ({ 841.7f, 123.0f }));
 

@@ -115,7 +115,7 @@ inline void patina (juce::Graphics& g, juce::Rectangle<float> unit)
     for (int i = 0; i < 130; ++i)
     {
         const juce::Point<float> a (unit.getX() + r.nextFloat() * unit.getWidth(), unit.getY() + r.nextFloat() * unit.getHeight());
-        const float angle = (r.nextFloat() - 0.5f) * (r.nextInt (5) == 0 ? 3.0f : 0.7f), len = 5.0f + r.nextFloat() * r.nextFloat() * 90.0f;
+        const float angle = (r.nextFloat() - 0.5f) * (r.nextInt (5) == 0 ? 3.0f : 0.7f), len = 4.0f + r.nextFloat() * r.nextFloat() * 34.0f;   // short: a long straight scuff reads as a print line
         g.setColour (juce::Colours::white.withAlpha (0.025f + r.nextFloat() * 0.07f));
         g.drawLine (a.x, a.y, a.x + len * std::cos (angle), a.y + len * std::sin (angle), 0.3f + r.nextFloat() * 0.6f);
     }
