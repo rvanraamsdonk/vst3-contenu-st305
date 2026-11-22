@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "Commit.h"     // STIXMASTER_COMMIT, written at every build (cmake/commit.cmake)
 #include "ui/PanelParts.h"
 #include "ui/SettingsSheet.h"
 #include "ui/StepGrid.h"
@@ -166,8 +167,8 @@ public:
         start.setTooltip ("START: the rhythm plays, from the host's transport when following it. In WRITE mode: a note on this step");
         stop.setTooltip ("STOP: the rhythm stays silent, also while the host plays; MIDI notes still sound. In WRITE mode: a rest on this step");
         clear.setTooltip ("CLEAR the bar being written (WRITE mode)");
-        undoKey.setTooltip ("Undo pattern edit (Ctrl+Z)");
-        redoKey.setTooltip ("Redo pattern edit (Ctrl+Y)");
+        undoKey.setTooltip ("Undo pattern edit (Ctrl+Z after clicking the panel)");
+        redoKey.setTooltip ("Redo pattern edit (Ctrl+Y after clicking the panel)");
         prevKey.setTooltip ("Previous pattern set");
         nextKey.setTooltip ("Next pattern set");
         saveKey.setTooltip ("Save all eight rhythms as a pattern set");
@@ -194,11 +195,23 @@ public:
         patternName.onClick = [this] { showPatternMenu(); };
         grid.onEdited = [this] { changed(); };
         sheet.onRestore = [this] { confirmRestore(); };
+        sheet.setLookAndFeel (&dialogLook);          // the kit's controls and type, as in the other Contenu instruments
+        addMouseListener (this, true);              // a click anywhere outside the open settings sheet closes it
 
         setWantsKeyboardFocus (true);
         setSize (StixMasterEditor::baseWidth, topBar + StixMasterEditor::panelHeight + StixMasterEditor::gridHeight);
         timerCallback();
         startTimerHz (30);
+    }
+
+    ~Panel() override { removeMouseListener (this); sheet.setLookAndFeel (nullptr); }
+
+    void mouseDown (const juce::MouseEvent& e) override
+    {
+        if (! sheet.isVisible() || e.eventComponent == nullptr) return;
+        if (e.eventComponent == &sheet || sheet.isParentOf (e.eventComponent) || e.eventComponent == &cogKey) return;
+        if (juce::Component::getCurrentlyModalComponent() != nullptr) return;   // a question the sheet asked
+        cogKey.setLit (false); sheet.setVisible (false);
     }
 
     std::function<void()> onToggleGrid;
@@ -342,7 +355,7 @@ private:
     void stepPatternSet (int direction)
     {
         const auto names = processor.patternSetNames();
-        const int at = names.indexOf (processor.currentPatternSet);
+        const int at = names.indexOf (processor.patternSetName());
         const int next = ((at < 0 ? 0 : at) + direction + names.size()) % names.size();
         if (processor.loadPatternSet (names[next])) changed();
     }
@@ -353,10 +366,10 @@ private:
         menu.setLookAndFeel (&dialogLook);
         const auto names = processor.patternSetNames();
         for (const auto& n : names)
-            menu.addItem (n, true, n == processor.currentPatternSet, [this, n] { if (processor.loadPatternSet (n)) changed(); });
+            menu.addItem (n, true, n == processor.patternSetName(), [this, n] { if (processor.loadPatternSet (n)) changed(); });
         menu.addSeparator();
         menu.addItem ("Save as...", [this] { promptSave(); });
-        const auto current = processor.currentPatternSet;
+        const auto current = processor.patternSetName();
         menu.addItem ("Delete \"" + current + "\"...", ! StixMasterProcessor::isBuiltIn (current) && names.contains (current), false, [this, current]
         {
             juce::Component::SafePointer<Panel> safe (this);
@@ -365,7 +378,7 @@ private:
                                                 "Delete", "Cancel", this,
                                                 juce::ModalCallbackFunction::create ([safe, current] (int ok)
             {
-                if (ok == 1 && safe != nullptr && safe->processor.deletePatternSet (current)) { safe->processor.currentPatternSet = "Factory"; safe->changed(); }
+                if (ok == 1 && safe != nullptr && safe->processor.deletePatternSet (current)) { safe->processor.setPatternSetName ("Unsaved"); safe->changed(); }
             }));
         });
         menu.addItem ("Open the pattern sets folder", [] { StixMasterProcessor::patternFolder().createDirectory(); StixMasterProcessor::patternFolder().revealToUser(); });
@@ -376,7 +389,7 @@ private:
     {
         auto* box = new juce::AlertWindow ("Save pattern set", "Name for these eight rhythms:", juce::MessageBoxIconType::NoIcon, this);
         box->setLookAndFeel (&dialogLook);
-        const auto current = processor.currentPatternSet;
+        const auto current = processor.patternSetName();
         box->addTextEditor ("name", StixMasterProcessor::isBuiltIn (current) ? juce::String ("My rhythms") : current);
         box->addButton ("Save", 1, juce::KeyPress (juce::KeyPress::returnKey));
         box->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
@@ -708,7 +721,7 @@ private:
         const juce::String right = transport == 2 ? "HOST " + bpm : transport == 4 ? "OFF  HOST " + bpm : transport == 1 ? "FREE " + bpm
                                  : transport == 3 ? juce::String() : "STOP " + bpm;
         undoKey.setActive (processor.canUndo()); redoKey.setActive (processor.canRedo());
-        patternName.setName (processor.currentPatternSet);
+        patternName.setName (processor.patternSetName(), processor.patternsEdited());
         float midi = midiLevel * 0.75f;
         if (processor.midiActivity.load() > 0) { --processor.midiActivity; midi = 1.0f; }
         if (std::abs (next - ledLevel) > 0.01f || std::abs (midi - midiLevel) > 0.01f || text != readout || right != readoutRight)

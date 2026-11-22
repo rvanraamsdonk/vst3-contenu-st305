@@ -32,6 +32,9 @@ static float peak (const juce::AudioBuffer<float>& b, int channel) { return b.ge
 int main()
 {
     juce::ScopedJuceInitialiser_GUI gui;
+    // pattern sets go to a temporary folder, never into the real %APPDATA%StixMasterPatterns
+    const auto temp = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("stixmaster-tests-" + juce::String (juce::Random::getSystemRandom().nextInt (1000000)));
+    StixMasterProcessor::patternFolderOverride() = temp;
     constexpr double sr = 48000.0; constexpr int block = 480;
 
     {   // State: parameters and patterns come back; START/STOP does not.
@@ -156,6 +159,29 @@ int main()
         check (peak (all, 0) < 1.0e-6f, "separate out: BD leaves the mix");
         check (bdOut.getMagnitude (0, 0, block) > 0.01f, "separate out: BD on its own output");
     }
+
+    {   // Edited mark, undo list and state version across saving and loading a project.
+        StixMasterProcessor p;
+        check (! p.patternsEdited(), "edited: factory rhythms as loaded are not edited");
+        p.checkpoint(); p.setStep (5, 0, 0, stix::BD, true);
+        check (p.patternsEdited(), "edited: a written step marks the set");
+        check (p.undo() && ! p.patternsEdited(), "edited: undone back to the set, the mark goes");
+        p.checkpoint(); p.setStep (5, 0, 0, stix::BD, true);
+        juce::MemoryBlock m; p.getStateInformation (m);
+        p.setStateInformation (m.getData(), (int) m.getSize());
+        check (! p.canUndo(), "project load: the undo list starts empty");
+        check (p.patternsEdited(), "project load: an edited set stays marked");
+        check (p.savePatternSet ("Mine") && ! p.patternsEdited() && p.patternSetName() == "Mine", "save: the set is no longer edited");
+        auto xml = juce::AudioProcessor::getXmlFromBinary (m.getData(), (int) m.getSize());
+        check (xml != nullptr && xml->getIntAttribute ("stateVersion") == StixMasterProcessor::stateVersion, "state: version written");
+        juce::XmlElement newer ("StixMasterPatterns"); newer.setAttribute ("version", 9); newer.setAttribute ("memory", "AAAA");
+        newer.writeTo (StixMasterProcessor::patternFolder().getChildFile ("Future.stixpatterns"));
+        check (! p.loadPatternSet ("Future"), "pattern set: a file from a newer version is not read");
+    }
+
+    temp.deleteRecursively();
+    check (! juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("StixMaster")
+                .getChildFile ("Patterns").getChildFile ("Mine.stixpatterns").existsAsFile(), "tests leave the real pattern folder alone");
 
     std::printf (failures ? "\n%d test(s) failed\n" : "\nall plugin tests passed\n", failures);
     return failures ? 1 : 0;

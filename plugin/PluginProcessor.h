@@ -72,22 +72,26 @@ public:
     int ledBar() const { return shownBar.load(); }
     bool stepAt (int rhythm, int bar, int step, int track) const { return sequencer.memory.get (rhythm, bar, step, track); }
     void setStep (int rhythm, int bar, int step, int track, bool on) { sequencer.memory.set (rhythm, bar, step, track, on); }
-    void loadFactory() { stix::loadFactoryRhythms (sequencer.memory); currentPatternSet = "Factory"; }
+    void loadFactory() { stix::loadFactoryRhythms (sequencer.memory); setPatternSetName ("Factory"); }
 
     // ---- pattern sets (all eight rhythms, both bars) and one undo list for pattern edits; message thread only ----
     static juce::File patternFolder();                   // %APPDATA%\StixMaster\Patterns, files *.stixpatterns
+    static juce::File& patternFolderOverride();          // tests point this at a temporary folder
     juce::StringArray patternSetNames() const;           // "Factory", "Empty", then your sets
     bool loadPatternSet (const juce::String& name);      // undoable
     bool savePatternSet (const juce::String& name);
     bool deletePatternSet (const juce::String& name);
     static bool isBuiltIn (const juce::String& name) { return name == "Factory" || name == "Empty"; }
-    juce::String currentPatternSet { "Factory" };
+    // The loaded set's name. The host may load a project from another thread, so the name is guarded.
+    juce::String patternSetName() const { const juce::ScopedLock l (nameLock); return currentPatternSet; }
+    // True when the rhythms differ from the set as it was loaded or saved (the top bar marks the name).
+    bool patternsEdited() const;
 
     void checkpoint();                                   // call before every pattern edit: one step on the undo list
     bool undo();
     bool redo();
-    bool canUndo() const { return ! undoList.empty(); }
-    bool canRedo() const { return ! redoList.empty(); }
+    bool canUndo() const { dropStaleHistory(); return ! undoList.empty(); }
+    bool canRedo() const { dropStaleHistory(); return ! redoList.empty(); }
     std::atomic<int> editorWidth { 880 };      // 80 percent: the size the panel opens at
     std::atomic<bool> showGrid { false };
     std::atomic<int> midiActivity { 0 };      // set on incoming MIDI, counted down by the editor (the MIDI LED)
@@ -95,11 +99,19 @@ public:
     std::atomic<int> stepsPlayed { 0 };        // count of sequencer steps sounded (tests)
     std::atomic<float> shownBpm { 112.5f };
 
-private:
-    std::vector<std::array<uint8_t, stix::Memory::size>> undoList, redoList;
-public:
+    static constexpr int stateVersion = 2;     // 1: version 0.1.0 (no version written); 2: rhythm on, from 0.2.0
+
+    void setPatternSetName (const juce::String& name);   // also takes the rhythms now in memory as the unedited set
 
 private:
+    void dropStaleHistory() const;                       // a project was loaded since: its undo list starts empty
+    mutable std::vector<std::array<uint8_t, stix::Memory::size>> undoList, redoList;
+    mutable std::atomic<bool> historyStale { false };
+    juce::CriticalSection nameLock;
+    juce::String currentPatternSet { "Factory" };
+    std::array<uint8_t, stix::Memory::size> baseline {};   // guarded by nameLock, like the name
+    bool editedAtLoad = false;                              // the project was saved with edited rhythms (nameLock)
+
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
     static BusesProperties buses();
     float value (const char* id) const { return apvts.getRawParameterValue (id)->load(); }

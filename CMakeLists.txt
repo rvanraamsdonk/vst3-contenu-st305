@@ -46,11 +46,12 @@ juce_add_plugin(StixMaster
     VST3_CATEGORIES Instrument Drum
     COPY_PLUGIN_AFTER_BUILD FALSE)
 
-execute_process(COMMAND git rev-parse --short HEAD WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-    OUTPUT_VARIABLE STIXMASTER_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-if(NOT STIXMASTER_COMMIT)
-    set(STIXMASTER_COMMIT "local")
-endif()
+# The commit the build is made from, as build/generated/Commit.h (STIXMASTER_COMMIT), refreshed at every build.
+set(STIXMASTER_GENERATED ${CMAKE_CURRENT_BINARY_DIR}/generated)
+add_custom_target(StixMasterCommit
+    COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -DOUT=${STIXMASTER_GENERATED}/Commit.h -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/commit.cmake
+    BYPRODUCTS ${STIXMASTER_GENERATED}/Commit.h
+    COMMENT "Commit stamp")
 
 # Contenu house typefaces (SIL Open Font License, see third_party/fonts).
 juce_add_binary_data(StixMasterFonts HEADER_NAME FontData.h NAMESPACE FontData SOURCES
@@ -68,15 +69,15 @@ target_sources(StixMaster PRIVATE
     contenu/ui/Brand.cpp
     contenu/ui/Deck.cpp
     contenu/ui/Standalone.cpp)
-target_include_directories(StixMaster PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(StixMaster PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${STIXMASTER_GENERATED})
+add_dependencies(StixMaster StixMasterCommit)
 
 target_compile_definitions(StixMaster PUBLIC
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_DISPLAY_SPLASH_SCREEN=0
-    JUCE_REPORT_APP_USAGE=0
-    STIXMASTER_COMMIT="${STIXMASTER_COMMIT}")
+    JUCE_REPORT_APP_USAGE=0)
 
 target_link_libraries(StixMaster
     PRIVATE
@@ -96,8 +97,9 @@ if(STIXMASTER_BUILD_SNAPSHOT)
         contenu/ui/Brand.cpp
         contenu/ui/Deck.cpp
         contenu/ui/Standalone.cpp)
-    target_include_directories(ui_snapshot PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-    target_compile_definitions(ui_snapshot PRIVATE STIXMASTER_COMMIT="${STIXMASTER_COMMIT}"
+    target_include_directories(ui_snapshot PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${STIXMASTER_GENERATED})
+    add_dependencies(ui_snapshot StixMasterCommit)
+    target_compile_definitions(ui_snapshot PRIVATE
         JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=1
         JucePlugin_Name="StixMaster" JucePlugin_Desc="StixMaster" JucePlugin_Manufacturer="Contenu"
         JucePlugin_ManufacturerCode=0x436e746e JucePlugin_PluginCode=0x536d3335
@@ -116,8 +118,9 @@ target_sources(plugin_tests PRIVATE
     contenu/ui/Brand.cpp
     contenu/ui/Deck.cpp
     contenu/ui/Standalone.cpp)
-target_include_directories(plugin_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_compile_definitions(plugin_tests PRIVATE STIXMASTER_COMMIT="${STIXMASTER_COMMIT}"
+target_include_directories(plugin_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${STIXMASTER_GENERATED})
+add_dependencies(plugin_tests StixMasterCommit)
+target_compile_definitions(plugin_tests PRIVATE
     JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=1
     JucePlugin_Name="StixMaster" JucePlugin_Desc="StixMaster" JucePlugin_Manufacturer="Contenu"
     JucePlugin_ManufacturerCode=0x436e746e JucePlugin_PluginCode=0x536d3335

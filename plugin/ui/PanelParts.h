@@ -247,7 +247,15 @@ class PatternName : public juce::Component, public juce::SettableTooltipClient
 {
 public:
     PatternName() { setMouseCursor (juce::MouseCursor::PointingHandCursor); }
-    void setName (const juce::String& n) { if (n != name) { name = n; repaint(); } }
+    // edited: the rhythms differ from the set as loaded or saved; a small dot after the name says so, as in any editor
+    void setName (const juce::String& n, bool isEdited)
+    {
+        if (n != name || isEdited != edited)
+        {
+            name = n; edited = isEdited; repaint();
+            setTooltip (edited ? "Pattern sets. The rhythms have changed since \"" + name + "\" was loaded or saved: SAVE keeps them." : juce::String ("Pattern sets"));
+        }
+    }
     std::function<void()> onClick;
 
     void paint (juce::Graphics& g) override
@@ -259,7 +267,15 @@ public:
         g.drawRoundedRectangle (r, 5.0f, 1.0f);
         g.setColour (cn::text.withAlpha (0.85f));
         g.setFont (uiFont (12.0f, Face::mono));
-        g.drawText (name, r.reduced (9.0f, 0.0f), juce::Justification::centredLeft, true);
+        const auto font = uiFont (12.0f, Face::mono);
+        const auto text = r.reduced (9.0f, 0.0f).withTrimmedRight (edited ? 30.0f : 16.0f);
+        g.drawText (name, text, juce::Justification::centredLeft, true);
+        if (edited)
+        {
+            const float w = juce::jmin (text.getWidth(), juce::GlyphArrangement::getStringWidth (font, name));
+            g.setColour (cn::warning);
+            g.fillEllipse (juce::Rectangle<float> (6.0f, 6.0f).withCentre ({ text.getX() + w + 8.0f, r.getCentreY() }));
+        }
         juce::Path tri; const float x = r.getRight() - 12.0f, y = r.getCentreY();
         tri.addTriangle (x - 3.5f, y - 2.0f, x + 3.5f, y - 2.0f, x, y + 2.5f);
         g.setColour (cn::muted); g.fillPath (tri);
@@ -268,6 +284,7 @@ public:
 
 private:
     juce::String name;
+    bool edited = false;
 };
 
 }
