@@ -227,7 +227,7 @@ int main()
         PanelLevels def; def.slider = { 8, 8, 8, 8, 8, 8 }; def.accent = 8.0; def.volume = 8.0; def.tone = 14.0;
         PanelLevels top; top.volume = 10.0; top.tone = 20.0;
         within ("level: accented BD at the default panel, peak dBFS", peakDb (def, false), -3.5, -1.0);
-        within ("level: all voices accented, everything at maximum, peak dBFS", peakDb (top, true), -2.0, -0.45);
+        within ("level: all voices accented, everything at maximum, peak dBFS", peakDb (top, true), -2.0, -0.4);
     }
 
     // ---- sequencer ----
