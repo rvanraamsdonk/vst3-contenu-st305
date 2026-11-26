@@ -87,7 +87,7 @@ static double shareAbove (const Audio& a, double split)
 static Audio renderHit (Voice v, double tone, double sr = 44100.0)
 {
     Voices voices; voices.prepare (sr);
-    Mix mix; mix.panel.tone = tone; mix.panel.volume = 10; mix.prepare (sr);
+    Mix mix; mix.panel.tone = tone; mix.panel.volume = 10; mix.outputGain = 0.3; mix.prepare (sr);   // gain of the fit: clear of the output stage
     std::array<double, numOutputs> a {}, sep {};
     for (int i = 0; i < 2000; ++i) { voices.tick (a); mix.tick (a, sep); }
     voices.trigger (v);
@@ -203,7 +203,7 @@ int main (int argc, char** argv)
     {
         // the engine with the panel as in the recordings: BD/LT/HT 9.5, SD 9, HH 8, CY 7.5, ACC 10, volume 9, tone 17
         Sequencer seq; loadFactoryRhythms (seq.memory); seq.rhythm = 2; seq.variation = varAB; seq.start();
-        Voices voices; voices.prepare (44100); Mix mix; mix.panel.slider = { 9.5, 9.5, 9.5, 9, 8, 7.5 }; mix.panel.accent = 10; mix.panel.volume = 9; mix.panel.tone = 17; mix.prepare (44100);
+        Voices voices; voices.prepare (44100); Mix mix; mix.panel.slider = { 9.5, 9.5, 9.5, 9, 8, 7.5 }; mix.panel.accent = 10; mix.panel.volume = 9; mix.panel.tone = 17; mix.outputGain = 0.3; mix.prepare (44100);
         Audio a; a.sr = 44100; std::array<double, numOutputs> o {}, sep {};
         const double stepN = 44100 * 15.0 / 112.5; size_t n = 0;
         for (int rep = 0; rep < 4; ++rep) for (int k = 0; k < 32; ++k)

@@ -197,7 +197,7 @@ int main()
     {
         auto level = [sr] (bool separate, bool accent, double tone, Voice v, Output o)
         {
-            Voices voices; voices.prepare (sr); Mix mix; mix.panel.tone = tone; mix.panel.separate[(size_t) o] = separate; mix.prepare (sr);
+            Voices voices; voices.prepare (sr); Mix mix; mix.panel.volume = 4.0; mix.panel.tone = tone; mix.panel.separate[(size_t) o] = separate; mix.prepare (sr);   // volume low: the linear part of the output stage
             std::array<double, numOutputs> a {}, sep {}; double e = 0;
             for (int i = 0; i < 4800; ++i) { voices.tick (a); mix.tick (a, sep); }
             voices.trigger (v, accent ? 1.0 : mix.plainLevel());
@@ -209,7 +209,7 @@ int main()
         within ("mix: accent gain dB at ACC 10", 20.0 * std::log10 (acc / plain), 5.0, 7.0);
         const double soft = level (false, true, 1, CH, outHH), hard = level (false, true, 20, CH, outHH);
         within ("mix: hi-hat loss at tone soft, dB", 20.0 * std::log10 (hard / soft), 6.0, 40.0);
-        within ("mix: output stage stays below its ceiling (-0.9 dBFS)", Mix::saturate (50.0), 0.85, 0.9);
+        within ("mix: output stage stays below its ceiling (-0.45 dBFS)", Mix::saturate (50.0), 0.9, 0.95);
         within ("mix: output stage is linear below 0.6", Mix::saturate (0.5), 0.5, 0.5);
 
         // Output level at the default panel (sliders, ACC and VOLUME at 8): in line with other instruments, and no
@@ -226,8 +226,8 @@ int main()
         };
         PanelLevels def; def.slider = { 8, 8, 8, 8, 8, 8 }; def.accent = 8.0; def.volume = 8.0; def.tone = 14.0;
         PanelLevels top; top.volume = 10.0; top.tone = 20.0;
-        within ("level: accented BD at the default panel, peak dBFS", peakDb (def, false), -10.0, -6.0);
-        within ("level: all voices accented, everything at maximum, peak dBFS", peakDb (top, true), -3.0, -0.9);
+        within ("level: accented BD at the default panel, peak dBFS", peakDb (def, false), -3.5, -1.0);
+        within ("level: all voices accented, everything at maximum, peak dBFS", peakDb (top, true), -2.0, -0.45);
     }
 
     // ---- sequencer ----

@@ -20,7 +20,7 @@ public:
     PanelLevels panel;
     double accentDepthDb = 6.0;                    // level difference between a plain and an accented step with ACC at 10
     double toneSoftHz = 1500.0, toneHardHz = 16000.0;
-    double outputGain = 0.85;                      // into the output stage: an accented bass drum at the default panel peaks near -8 dBFS
+    double outputGain = 1.7;                       // into the output stage: an accented bass drum at the default panel peaks near -2 dBFS
 
     void prepare (double sampleRate)
     {
@@ -52,8 +52,8 @@ public:
     }
 
     // The output op-amp runs from 6 V: it rounds off gently towards its rails instead of clipping hard.
-    // Linear to 0.6 (-4.4 dBFS), then a smooth knee that approaches the ceiling of 0.9 (-0.9 dBFS) and never reaches it.
-    static constexpr double kneeStart = 0.6, ceiling = 0.9;
+    // Linear to 0.7 (-3.1 dBFS), then a smooth knee that approaches the ceiling of 0.95 (-0.45 dBFS) and never reaches it.
+    static constexpr double kneeStart = 0.7, ceiling = 0.95;
     static double saturate (double x)
     {
         const double a = std::abs (x);
