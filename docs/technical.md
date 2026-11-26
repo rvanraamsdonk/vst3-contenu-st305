@@ -4,7 +4,7 @@ Reconstruction of the Sound Master Stix Programma ST-305 drum machine. No factor
 document and the KiCad schematic in `hardware/kicad/` (print: `docs/schematic.pdf`) record how it was done and why.
 Owner's manual: `docs/StixMaster-Manual.pdf`.
 
-Status 2026-11-22, version 0.2.0: analysis complete as far as the sources allow; instrument built, calibrated where the
+Status 2026-11-26, version 0.2.1: analysis complete as far as the sources allow; instrument built, calibrated where the
 sources allow, tested, and through a final quality pass. Sections 1 to 8: the analysis. 9 to 14: the instrument as built. 15: calibration. 16: open.
 
 ## 1. Sources
@@ -435,8 +435,12 @@ Fonts in `third_party/fonts` (SIL OFL). Check without a host: `ui_snapshot <out.
     any voice), so the depth cannot be measured. It stays at 6 dB with ACC at 10 (C).
   - Hi-hat choke: of the hat onsets that fall while an earlier hat still rings, 52 and 78 cut the tail and 217 and
     424 let it ring on. A closed hi-hat does not cut an open one; the model keeps them independent.
-  - Headroom: output stage linear to 0.6, soft knee above, never reaching 1.0; `outputGain` 0.3. Peaks: -5.5 dBFS at
-    the reference panel settings, -3.0 dBFS with everything at maximum (was +3.9 dBFS).
+  - Headroom: output stage linear to 0.6, soft knee above towards a ceiling of 0.9 (-0.9 dBFS), never reached.
+    `outputGain` 0.85 (0.3 until 0.2.0, which left the default panel 9 dB quieter than other instruments: rhythm 1
+    peaked at -16.5 dBFS). `tools/levels` at the default panel (sliders, ACC, VOLUME 8): accented bass drum -8.0 dBFS,
+    factory rhythms peak -7.6 to -1.9 dBFS, -27 to -22 LUFS (short hits, so loudness sits far below the peaks), at
+    most 0.1 % of samples in the knee. Everything at maximum with all voices on one accented step: -0.9 dBFS. The
+    voices and their balance are untouched; the separate outputs are unchanged. Both figures are engine tests.
   - CPU: coefficients are now computed when settings change; 0.3 % of one core with all voices retriggered every step.
 
 - 2026-11-22, final QC, sound package. Tool: `tools/analysis/compare_hits.cpp` (every voice against both sample sets at

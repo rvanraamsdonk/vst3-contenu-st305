@@ -209,8 +209,25 @@ int main()
         within ("mix: accent gain dB at ACC 10", 20.0 * std::log10 (acc / plain), 5.0, 7.0);
         const double soft = level (false, true, 1, CH, outHH), hard = level (false, true, 20, CH, outHH);
         within ("mix: hi-hat loss at tone soft, dB", 20.0 * std::log10 (hard / soft), 6.0, 40.0);
-        within ("mix: output stage never reaches 1.0", Mix::saturate (50.0), 0.9, 0.9999999);
+        within ("mix: output stage stays below its ceiling (-0.9 dBFS)", Mix::saturate (50.0), 0.85, 0.9);
         within ("mix: output stage is linear below 0.6", Mix::saturate (0.5), 0.5, 0.5);
+
+        // Output level at the default panel (sliders, ACC and VOLUME at 8): in line with other instruments, and no
+        // overs with every voice accented on one step and everything at maximum.
+        auto peakDb = [sr] (const PanelLevels& panel, bool allVoices)
+        {
+            Voices voices; voices.prepare (sr);
+            Mix mix; mix.panel = panel; mix.prepare (sr);
+            std::array<double, numOutputs> a {}, sep {};
+            if (allVoices) for (int v = 0; v < numVoices; ++v) voices.trigger ((Voice) v, 1.0); else voices.trigger (BD, 1.0);
+            double peak = 0.0;
+            for (int i = 0; i < 24000; ++i) { voices.tick (a); peak = std::max (peak, std::abs (mix.tick (a, sep))); }
+            return 20.0 * std::log10 (peak);
+        };
+        PanelLevels def; def.slider = { 8, 8, 8, 8, 8, 8 }; def.accent = 8.0; def.volume = 8.0; def.tone = 14.0;
+        PanelLevels top; top.volume = 10.0; top.tone = 20.0;
+        within ("level: accented BD at the default panel, peak dBFS", peakDb (def, false), -10.0, -6.0);
+        within ("level: all voices accented, everything at maximum, peak dBFS", peakDb (top, true), -3.0, -0.9);
     }
 
     // ---- sequencer ----
