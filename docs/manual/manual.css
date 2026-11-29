@@ -10,7 +10,7 @@
 
 @page { size: A4; margin: 18mm 19mm 20mm 19mm;
   @bottom-center { content: counter(page); font: 8pt "Inter"; color: #8a8d92; }
-  @bottom-left { content: "STIXMASTER  OWNER'S MANUAL"; font: 600 6.5pt "Inter"; letter-spacing: .18em; color: #a3a6ab; }
+  @bottom-left { content: "CONTENU ST-305  OWNER'S MANUAL"; font: 600 6.5pt "Inter"; letter-spacing: .18em; color: #a3a6ab; }
 }
 @page bare { margin: 0; @bottom-center { content: none; } @bottom-left { content: none; } }
 

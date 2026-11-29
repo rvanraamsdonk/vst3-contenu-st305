@@ -1,26 +1,28 @@
-# StixMaster SM305: technical document
+# Contenu ST-305: technical document
 
 Reconstruction of the Sound Master Stix Programma ST-305 drum machine. No factory schematic exists. This
 document and the KiCad schematic in `hardware/kicad/` (print: `docs/schematic.pdf`) record how it was done and why.
 Owner's manual: `docs/StixMaster-Manual.pdf`.
 
-Status 2026-11-26, version 0.2.2: analysis complete as far as the sources allow; instrument built, calibrated where the
+Status 2026-11-29, version 0.3.0: analysis complete as far as the sources allow; instrument built, calibrated where the
 sources allow, tested, and through a final quality pass. Sections 1 to 8: the analysis. 9 to 14: the instrument as built. 15: calibration. 16: open.
 
 ## 1. Sources
 
-All files are in `docs/reference` (index and original names: `docs/reference/README.md`; paths below are relative
-to it). The tools that measured them are in `tools/analysis`.
+The manuals and the DR-55 service notes are in `docs/reference` (index: `docs/reference/README.md`; paths below are
+relative to it). The board photos, product photos and recordings were third-party material used for the analysis and
+are not in this repository; their names are kept below so the figures can be traced. The tools that measured them are
+in `tools/analysis`.
 
 | Source | What it gives |
 |---|---|
 | English manual, 8 pages (`manuals/st-305-manual-en.pdf`) | controls, write and play procedure, trigger specification |
 | French manual, 10 pages, cleaner scan (`manuals/st-305-manual-fr.pdf`) | same, plus readable factory rhythms (page 7) and more detail on accent and outputs |
-| 12 board photos (`photos/board/`) | component side overview (board-170952), solder side overview (board-171030), close-ups, spares list |
-| 8 product photos (`photos/unit/`) | panel layout, colours, rear jacks; `panel-straight-on.jpg` is the layout reference |
-| Sample set 1, 20 recordings (`audio/hits-set1/`) | BD, LT, HT, SD, CH, OH, CY struck soft, medium, hard (trigger strength, not the TONE knob: see section 15). 14 unpack; CY x3, HT-soft, LT-hard, LT-soft are damaged |
-| Sample set 2, 7 single hits (`audio/hits-set2/`: `kick1`, `LoTom1`, `HiTom1`, `Snare1`, `CH1`, `OH1`, `Cymbal1`, mono, normalised) | one take per voice from another recording chain or unit, including the cymbal |
-| Two long recordings (`audio/patterns/group-a-variation-a.wav`, `group-a-fill-in-4.wav`, Cubase exports, 24 bit, 66 s and 129 s) | eight rhythms played in context at 112.5 bpm (step 133.3 ms); not the factory rhythms |
+| 12 board photos (not included) | component side overview (board-170952), solder side overview (board-171030), close-ups, spares list |
+| 8 product photos (not included) | panel layout, colours, rear jacks; a straight-on panel photo is the layout reference |
+| Sample set 1, 20 recordings (not included) | BD, LT, HT, SD, CH, OH, CY struck soft, medium, hard (trigger strength, not the TONE knob: see section 15). 14 unpack; CY x3, HT-soft, LT-hard, LT-soft are damaged |
+| Sample set 2, 7 single hits (not included: `kick1`, `LoTom1`, `HiTom1`, `Snare1`, `CH1`, `OH1`, `Cymbal1`, mono, normalised) | one take per voice from another recording chain or unit, including the cymbal |
+| Two long recordings (not included; Cubase exports, 24 bit, 66 s and 129 s) | eight rhythms played in context at 112.5 bpm (step 133.3 ms); not the factory rhythms |
 | Boss DR-55 service notes, Feb 21 1980 (`dr-55/boss-dr-55-service-notes-1980.pdf`) | full schematic, parts list, board layout, voice specifications: the reference design |
 
 Confidence marks: **A** read directly from a source. **B** inferred from the board, consistent with the
@@ -113,13 +115,13 @@ Checked dot by dot against the scan of page 7 on 2026-11-22 (and by script again
 The two long recordings are of one unit playing its eight rhythm positions, first with VARIATION on A, then
 on FILL-IN (fill-in switch on 4). Step clock 133.3 ms in every position (112.5 bpm).
 
-Panel settings during the recording (video frame, `docs/reference/audio/patterns/panel-settings-variation-a.png`; readings to about
+Panel settings during the recording (video frame, not included; readings to about
 half a division): sliders BD 9.5, LT 9.5, HT 9.5, SD 9, HH 8, CY 7.5, ACC 10; TEMPO about 12.5; VOL. about 9;
 TONE about 17 (towards hard); FILL-IN 4; VARIATION A; MODE PLAY. This gives one calibration point for the
 tempo scale: 12.5 on the dial is 112.5 bpm. It also fixes the mix balance and tone of the recordings, so the
 plugin at these settings must match them.
 
-Second recording (`docs/reference/audio/patterns/panel-settings-fill-in-4.png`): identical sliders, tempo, volume and tone;
+Second recording (video frame, not included): identical sliders, tempo, volume and tone;
 VARIATION in its lowest position (FILL-IN), FILL-IN switch in its top position (4). The DOWN BEAT LED is
 lit in the frame.
 
@@ -237,7 +239,7 @@ switches, two rotary switches, START and STOP key switches, CLEAR push button, L
 ## 7. Schematic
 
 `hardware/kicad/stixmaster.kicad_sch`, written by `tools/kicad_gen.pl`; edit the script, not the file. One A0
-sheet with three areas. A PDF print is in `docs/schematic.pdf`. Checked with KiCad 10.0.8 : the electrical rules check reports 0 violations. Values without a mark are DR-55 values; values with `~` are fitted.
+sheet with three areas. A PDF print is in `docs/schematic.pdf`. Checked with KiCad 10.0.8: the electrical rules check reports 0 violations. Values without a mark are DR-55 values; values with `~` are fitted.
 
 | Sheet | Content | State |
 |---|---|---|
@@ -347,7 +349,7 @@ Code: `plugin/PluginProcessor.h/.cpp`. Validated with pluginval at strictness 5.
 ## 12. Interface
 
 Code: `plugin/PluginEditor.h/.cpp` and `plugin/ui/`, the Contenu kit in `contenu/` (copied from Scoundrel; the
-shared registry of product dots in `contenu/ui/Tokens.h` gives StixMaster lime). The panel's colours are sampled
+shared registry of product dots in `contenu/ui/Tokens.h` gives the ST-305 lime). The panel's colours are sampled
 from the photos and live in `plugin/ui/Style.h` and the drawing code: the one place where raw colour values stand
 in for kit tokens, because the panel copies hardware, not the Contenu look.
 Fonts in `third_party/fonts` (SIL OFL). Check without a host: `ui_snapshot <out.png> [default|grid|settings|about]`
@@ -359,8 +361,8 @@ Fonts in `third_party/fonts` (SIL OFL). Check without a host: `ui_snapshot <out.
   case, off-white print, brown-orange print for WRITE functions). Knobs, slide pots, slide switches, keys, the
   CLEAR button and the LED are drawn with light from the upper left and their own shadows. The static artwork
   is rendered once at twice the size. Reference picture: `docs/images/ui-panel.png`.
-- The two names on the panel (upper left and centre of the front field) are StixMaster lettering in the place
-  and manner of the original names, not copies of the original logotypes.
+- The panel carries only the type number, ST-305, upper left; the original maker's names and logotypes are not
+  reproduced.
 - Panel: the unit's two decks. Upper: name, seven sliders with their 0 to 10 scales, TEMPO 1 to 20, DOWN BEAT
   LED (legend in two words, as printed). Lower: RHYTHM SELECTION, VOLUME, TONE, SOUND, CLEAR, the FILL-IN, VARIATION and MODE slide switches,
   START and STOP keys with NOTE and REST above them. White legends for PLAY, orange for what works in WRITE.
@@ -391,7 +393,7 @@ Fonts in `third_party/fonts` (SIL OFL). Check without a host: `ui_snapshot <out.
   `plugin_tests` (state with patterns and version, START/STOP not restored, rhythm off, cycle loops, late start,
   edited mark, undo after loading, bus layouts, host-sync stepping, triplets, MIDI notes, separate outputs; pattern
   sets in a temporary folder), both in ctest. `build.ps1` then runs
-  pluginval at strictness 5 when it finds it (`PLUGINVAL` or `tools\pluginval beside the repository folder`); a failure stops the install.
+  pluginval at strictness 5 when it finds it (`PLUGINVAL`, or `tools\pluginval` beside the repository folder); a failure stops the install.
 
 ## 14. Product and UX
 

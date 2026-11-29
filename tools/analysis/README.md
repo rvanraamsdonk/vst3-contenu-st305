@@ -1,7 +1,8 @@
 # Analysis tools
 
 The scripts used to read the sources and measure the recordings (Perl from Git for Windows; no other dependencies).
-Inputs are in `docs/reference`. Results are recorded in `docs/technical.md`.
+Inputs were the manuals in `docs/reference` and recordings that are not in this repository (see `docs/reference/README.md`);
+the tools that read recordings need your own under `docs/reference/audio`. Results are recorded in `docs/technical.md`.
 
 | Tool | What |
 | --- | --- |
@@ -16,4 +17,4 @@ Inputs are in `docs/reference`. Results are recorded in `docs/technical.md`.
 | `engine_check.cpp` | engine pitch at four sample rates, mix peak, CPU |
 | `../kicad_gen.pl` | writes the KiCad schematic |
 
-Example: `perl tools/analysis/measure_hits.pl docs/reference/audio/hits-set2/kick1.wav`
+Example: `perl tools/analysis/measure_hits.pl my-recording.wav`

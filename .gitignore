@@ -1,3 +1,4 @@
 build*/
 out/
 *.kicad_prl
+.DS_Store

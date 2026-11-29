@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contenu ST-305 · Analog Drum Machine</title>
+<meta name="description" content="Contenu ST-305: a free VST3 drum machine modelled on an early-1980s analog rhythm box that had no schematic and no faithful emulation. Rebuilt from its circuit board, voice by voice.">
+<meta property="og:title" content="Contenu ST-305 · Analog Drum Machine">
+<meta property="og:description" content="An early-1980s analog rhythm box with no schematic and no faithful emulation, rebuilt as a free VST3.">
+<meta property="og:image" content="assets/panel-1600.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#141416;--bg2:#1c1c1f;--panel:#232327;--line:#33333a;
+  --fg:#ecebe7;--mute:#9d9ca3;--amber:#f08a24;--amber2:#ffb15c;--cream:#f2dfa8;--red:#d8352a;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block;height:auto}
+a{color:var(--amber2);text-decoration:none}
+a:hover{text-decoration:underline}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.92em}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+/* nav */
+nav{position:sticky;top:0;z-index:10;background:rgba(20,20,22,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:24px;height:56px}
+.logo{display:flex;align-items:center;gap:12px;font-family:Michroma;font-weight:400;font-size:13px;letter-spacing:.32em;color:var(--fg)}
+.logo:hover{text-decoration:none}
+.maker{font-weight:600;color:#9aa0ad;font-size:14px}
+.logo i{width:9px;height:9px;border-radius:50%;background:#9bd13a;box-shadow:0 0 10px #9bd13a}
+nav ul{display:flex;gap:22px;align-items:center;list-style:none;margin:0 0 0 auto;padding:0}
+nav ul a{color:var(--mute);font-family:Michroma;font-size:10px;letter-spacing:.16em;text-transform:uppercase}
+nav ul a:hover{color:var(--fg);text-decoration:none}
+@media (max-width:720px){nav ul{display:none}}
+
+/* hero */
+.hero{position:relative;padding:72px 0 0;overflow:hidden;
+  background:radial-gradient(1200px 500px at 70% -10%,rgba(240,138,36,.16),transparent 60%),
+             radial-gradient(800px 400px at 0% 10%,rgba(216,53,42,.10),transparent 60%)}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font:400 9px/1 Michroma,sans-serif;letter-spacing:.14em;white-space:nowrap;text-transform:uppercase;color:var(--amber);border:1px solid rgba(240,138,36,.35);padding:7px 11px;border-radius:999px}
+.eyebrow b{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);animation:blink 1.1s steps(2) infinite}
+@keyframes blink{50%{opacity:.15}}
+h1{font-family:Michroma,sans-serif;font-size:clamp(30px,5.6vw,66px);line-height:1.12;letter-spacing:.04em;margin:26px 0 20px;font-weight:400}
+h1 span{color:var(--amber)}
+.lede{font-size:clamp(17px,2vw,21px);color:#cfced3;max-width:720px;margin:0 0 28px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:14px 20px;border-radius:6px;font-family:Michroma;font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.btn:hover{text-decoration:none}
+.btn.primary{background:linear-gradient(#f6e6b9,#e7cf8a);color:#2a2418;box-shadow:0 2px 0 #b59a55,0 8px 24px rgba(240,200,120,.18)}
+.btn.ghost{border:1px solid var(--line);color:var(--fg);background:var(--bg2)}
+.shot{margin-top:48px;border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);
+  box-shadow:0 40px 80px -30px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.03);cursor:zoom-in}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-top:28px}
+.stats div{background:var(--bg2);padding:18px 20px}
+.stats strong{display:block;font-size:26px;font-weight:800;color:var(--amber2)}
+.stats span{color:var(--mute);font-size:14px}
+.stats strong{font-family:Michroma;font-weight:400;font-size:20px!important;letter-spacing:.06em;margin-bottom:6px}
+.cover-foot{display:flex;justify-content:space-between;align-items:baseline;gap:14px;flex-wrap:wrap;border-top:1px solid #3a3e48;padding:20px 0 30px;margin-top:44px}
+.cover-doc{font-family:Michroma;letter-spacing:.3em;font-size:13px}
+.cover-ver{font-family:"JetBrains Mono";color:#9aa0ad;font-size:13px}
+@media (max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}}
+
+/* sections */
+section{padding:84px 0;border-top:1px solid var(--line)}
+header+section{border-top:0}
+section.alt{background:var(--bg2)}
+.kicker{font:400 10px/1 Michroma,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:var(--amber)}
+h2{font-family:Michroma,sans-serif;font-weight:400;font-size:clamp(21px,3vw,32px);line-height:1.25;letter-spacing:.04em;margin:16px 0 18px}
+.wrap>.kicker,.g2>div>.kicker{display:block;padding-top:14px;border-top:3px solid var(--amber)}
+h3{font-size:17px;margin:0 0 6px;color:var(--amber2);font-weight:600}
+.sub{color:var(--mute);max-width:720px;font-size:18px;margin:0 0 36px}
+.grid{display:grid;gap:18px}
+.grid>*,.flow>*{min-width:0}
+.step{min-width:0}
+.grid>*,.flow>*{min-width:0}
+.step{min-width:0}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:1fr 1fr;align-items:center;gap:48px}
+@media (max-width:900px){.g3{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr;gap:28px}}
+@media (max-width:600px){.g3{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+.card p{margin:0;color:var(--mute);font-size:15px}
+.card .ic{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;margin-bottom:14px;background:rgba(240,138,36,.12);color:var(--amber)}
+.frame{border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 60px -30px rgba(0,0,0,.8);cursor:zoom-in}
+ul.ticks{list-style:none;padding:0;margin:0 0 8px}
+ul.ticks li{padding:8px 0 8px 28px;position:relative;border-bottom:1px dashed var(--line);color:#d6d5da}
+ul.ticks li:before{content:"";position:absolute;left:4px;top:15px;width:10px;height:10px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px rgba(240,138,36,.6)}
+
+/* table */
+.tbl{width:100%;border-collapse:collapse;font-size:15px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.tbl th,.tbl td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--line)}
+.tbl th{font:400 10px/1 Michroma,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#fff;background:#0b0b0c;border-bottom:2px solid var(--amber)}
+.tbl td:first-child{font-weight:600;white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+
+/* cable diagram */
+.cable-fig{margin:36px 0 12px;overflow-x:auto}
+.cable-fig svg{display:block;width:100%;height:auto}
+.tbl.wide{min-width:760px}
+.note{border-left:3px solid var(--amber);background:rgba(240,138,36,.07);padding:14px 18px;border-radius:0;color:#d6d5da;font-size:15px;margin-top:22px}
+
+/* install */
+.steps{counter-reset:s}
+.step{position:relative;padding-left:56px;margin-bottom:22px}
+.step:before{counter-increment:s;content:counter(s);position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:400 12px Michroma;color:#16130c;background:var(--amber)}
+pre{background:#0e0e10;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;margin:8px 0 0;color:#e8e6df}
+pre .c{color:#77767d}
+
+footer{padding:40px 0;border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
+
+/* lightbox */
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;padding:20px;z-index:50;cursor:zoom-out}
+#lb.on{display:flex}
+#lb img{max-height:94vh;width:auto;border-radius:8px}
+
+/* light sections under the dark hero */
+section{--bg:#ffffff;--bg2:#f4f3ef;--panel:#ffffff;--line:#dcdad3;--fg:#1d1d1f;--mute:#5b6070;--amber:#d9731a;--amber2:#b65c10;
+  background:var(--bg);color:var(--fg)}
+section.alt{background:var(--bg2)}
+section .card{box-shadow:0 1px 3px rgba(0,0,0,.06)}
+section ul.ticks li,section .jack,section .note{color:#2b2d33}
+section .sub{color:#3c3f48}
+section .box h4{color:var(--fg)}
+section .jack i{background:#fff;border-color:#8d8779}
+section .jack.r i{border-color:var(--red)}
+section .tbl th{background:#141518}
+section .frame{box-shadow:0 18px 40px -18px rgba(0,0,0,.45);border-color:#141518}
+section pre{background:#141518;border-color:#141518}
+section code{background:#eceae4;padding:1px 5px;border-radius:3px}
+section .note{background:#fbefe2}
+footer{background:#141518}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a class="logo" href="#"><i></i>ST-305</a>
+  <ul>
+    <li><a href="#why">Why</a></li>
+    <li><a href="#panel">Panel</a></li>
+    <li><a href="#sound">Sound</a></li>
+    <li><a href="#added">Additions</a></li>
+    <li><a href="#install">Install</a></li>
+    <li class="maker">contenu</li>
+  </ul>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <span class="eyebrow"><b></b>Free · VST3 · Standalone</span>
+  <h1>Contenu ST-305.<br><span>Nobody had built it.</span></h1>
+  <p class="lede">An analog drum machine modelled on the Sound Master Stix Programma ST-305 of the early 1980s. No schematic of it was ever published and no faithful emulation was available, so this one was rebuilt from the machine itself: its circuit board, its manual and the sound of working units.</p>
+  <div class="cta">
+    <a class="btn primary" href="#install">Download</a>
+    <a class="btn ghost" href="https://github.com/rvanraamsdonk/vst3-contenu-st305">View on GitHub</a>
+  </div>
+  <img class="shot" src="assets/panel-1600.webp" srcset="assets/panel-800.webp 800w, assets/panel-1600.webp 1600w" sizes="(max-width:1180px) 100vw, 1140px" width="1600" height="935" alt="The ST-305 plugin panel: seven level sliders, the tempo dial, rhythm selection, volume, tone and sound knobs, the three slide switches and the START and STOP keys">
+  <div class="stats">
+    <div><strong>7 + ACC</strong><span>analog voices and accent</span></div>
+    <div><strong>8 × 2</strong><span>rhythms × bars</span></div>
+    <div><strong>16 / 12</strong><span>steps per bar</span></div>
+    <div><strong>6</strong><span>separate outputs</span></div>
+  </div>
+  <div class="cover-foot"><div class="cover-doc">PROGRAMMABLE RHYTHM MACHINE</div><div class="cover-ver">Version 0.3.0</div></div>
+</div></header>
+
+<section id="why"><div class="wrap">
+  <div class="grid g2" style="align-items:start">
+    <div>
+      <div class="kicker">Why it exists</div>
+      <h2>A machine with no faithful emulation.</h2>
+      <p class="sub" style="margin-bottom:0">The ST-305 is a small rhythm box, a relative of the Boss DR-55 with more voices and a real step memory. There are sample packs of it, but samples freeze one unit at one setting. I wanted the instrument: every slider, the accent, the tone, the fill-ins, and voices that answer the way the circuit does. Since nobody had made that, I built it.</p>
+    </div>
+    <div class="card">
+      <h3>How it was rebuilt</h3>
+      <ul class="ticks" style="margin-top:10px">
+        <li>The circuit was traced from photos of the board, with the DR-55 service notes as the reference design.</li>
+        <li>Every value that could not be read was fitted to recordings of working units, and marked as fitted.</li>
+        <li>The sequencer follows the owner's manual, key press by key press.</li>
+        <li>The result is a full schematic and a <a href="https://github.com/rvanraamsdonk/vst3-contenu-st305/blob/main/docs/technical.md">technical document</a> that lists each figure with its source.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section id="panel" class="alt"><div class="wrap">
+  <div class="kicker">The panel</div>
+  <h2>The machine's own panel, control for control.</h2>
+  <p class="sub">Every knob, slider, switch and key sits where it does on the unit and does what it did there. White lettering works in PLAY, orange in WRITE.</p>
+  <div class="grid g3">
+    <div class="card"><div class="ic">▥</div><h3>Seven sliders and accent</h3><p>A level for each voice, and ACC for how much louder the accented steps play: nothing at 0, about 6 dB at 10.</p></div>
+    <div class="card"><div class="ic">◐</div><h3>Eight rhythms, two bars</h3><p>Six rhythms of 16 steps and two of 12, each with bar A and bar B. Rhythms 7 and 8 run in 3/4 or as triplets in 4/4.</p></div>
+    <div class="card"><div class="ic">⟳</div><h3>Variation and fill-in</h3><p>Play bar A, bar B or both in turn, or let bar B come in as a fill every 4, 8 or 16 bars.</p></div>
+    <div class="card"><div class="ic">✎</div><h3>Step writing, as on the unit</h3><p>MODE to WRITE, choose a track with SOUND, then one key press per step: a note or a rest. CLEAR wipes the track.</p></div>
+    <div class="card"><div class="ic">◢</div><h3>Tone and volume</h3><p>TONE darkens the whole mix towards SOFT. The output stage rounds off near the top instead of clipping.</p></div>
+    <div class="card"><div class="ic">▤</div><h3>The factory rhythms</h3><p>The five rhythms printed in the machine's manual are loaded as the Factory set; the other positions start empty, as they did.</p></div>
+  </div>
+</div></section>
+
+<section id="sound"><div class="wrap">
+  <div class="kicker">The sound</div>
+  <h2>Circuits, not samples.</h2>
+  <p class="sub">Each voice is a model of its generator, so it reacts to accent, tone and tuning the way the hardware does, and sounds the same at every sample rate.</p>
+  <div class="scroll"><table class="tbl">
+    <tr><th>Voice</th><th>What it is</th></tr>
+    <tr><td>BD</td><td>Bass drum, about 85 Hz, short and round</td></tr>
+    <tr><td>LT, HT</td><td>Low and high tom, about 138 and 180 Hz; the high tom starts slightly sharp</td></tr>
+    <tr><td>SD</td><td>Snare: a 247 Hz body with noise; accented hits are brighter</td></tr>
+    <tr><td>CH, OH</td><td>Closed and open hi-hat, from six square-wave oscillators through a tuned filter</td></tr>
+    <tr><td>CY</td><td>Cymbal: the same oscillators through a brighter filter, half a second long</td></tr>
+  </table></div>
+  <p class="note">Two units that were measured differed in their tom tuning, so the board's trimmers are in the settings. Unit ageing lets each part drift its own way, as in an older machine.</p>
+</div></section>
+
+<section id="added" class="alt"><div class="wrap">
+  <div class="grid g2">
+    <div>
+      <div class="kicker">What a plugin needs</div>
+      <h2>Additions that stay out of the way.</h2>
+      <p class="sub" style="margin-bottom:20px">Everything new sits in the top bar and behind the cog, so the panel stays the machine's.</p>
+      <ul class="ticks">
+        <li>Follows the host's transport and tempo, locked to the bar</li>
+        <li>MIDI notes play the voices on the General MIDI drum map; velocity sets the accent</li>
+        <li>Six separate outputs: BD, LT, HT, SD, HH and CY</li>
+        <li>A step grid under the panel: click or drag to write, both bars side by side</li>
+        <li>Pattern sets to keep rhythms between projects</li>
+        <li>Undo and redo for every pattern edit</li>
+        <li>The owner's manual built in, one click from the menu</li>
+      </ul>
+    </div>
+    <img class="frame" src="assets/grid-1600.webp" srcset="assets/grid-800.webp 800w, assets/grid-1600.webp 1600w" sizes="(max-width:900px) 100vw, 560px" width="1600" height="1251" alt="The ST-305 with the step grid open under the panel">
+  </div>
+  <div class="grid g2" style="margin-top:48px">
+    <img class="frame" src="assets/settings-1600.webp" srcset="assets/settings-800.webp 800w, assets/settings-1600.webp 1600w" sizes="(max-width:900px) 100vw, 560px" width="1600" height="935" alt="The settings sheet: follow the host, tom tuning, accent from velocity, rhythms 7 and 8, unit ageing">
+    <div>
+      <h3 style="font-size:24px;margin-bottom:12px">Read the manual first, if you like</h3>
+      <p style="color:var(--mute);margin:0 0 14px">The Contenu owner's manual covers playing, writing rhythms, the grid, MIDI, the outputs and all five factory rhythms.</p>
+      <a class="btn ghost" href="StixMaster-Manual.pdf">Owner's manual (PDF)</a>
+    </div>
+  </div>
+</div></section>
+
+<section id="install"><div class="wrap">
+  <div class="kicker">Install</div>
+  <h2>Download it, then load it in your DAW.</h2>
+  <p class="sub">Ready-made builds for Windows and macOS are on the release page. It is free and open source.</p>
+  <div class="cta" style="margin-bottom:34px">
+    <a class="btn primary" href="https://github.com/rvanraamsdonk/vst3-contenu-st305/releases/latest">Download for Windows</a>
+    <a class="btn primary" href="https://github.com/rvanraamsdonk/vst3-contenu-st305/releases/latest">Download for macOS</a>
+  </div>
+  <div class="grid g2" style="align-items:start">
+    <div class="steps">
+      <div class="step"><h3>Windows</h3>
+        <p style="margin:0;color:var(--mute)">Unzip, and copy the <code>StixMaster.vst3</code> folder to:</p>
+<pre>C:\Program Files\Common Files\VST3</pre></div>
+      <div class="step"><h3>macOS</h3>
+        <p style="margin:0;color:var(--mute)">Unzip, and copy <code>StixMaster.vst3</code> to:</p>
+<pre>~/Library/Audio/Plug-Ins/VST3</pre>
+        <p style="margin:10px 0 0;color:var(--mute)">The build is not notarized by Apple. If macOS refuses to open it, clear the download flag once:</p>
+<pre>xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/StixMaster.vst3</pre></div>
+      <div class="step"><h3>Or build it yourself</h3>
+<pre>git clone https://github.com/rvanraamsdonk/vst3-contenu-st305
+./build.sh    <span class="c"># macOS</span>
+build.cmd     <span class="c"># Windows</span></pre></div>
+    </div>
+    <div class="card">
+      <h3>In Cubase</h3>
+      <ul class="ticks" style="margin-top:10px">
+        <li>Add it on an instrument track; it is listed under Contenu as StixMaster.</li>
+        <li>Press play: the rhythm plays along at the project tempo, locked to the bar.</li>
+        <li>Choose a rhythm with RHYTHM SELECTION and a bar with VARIATION.</li>
+        <li>For a voice on its own channel, tick it in Activate Outputs.</li>
+        <li>GRID opens the step grid; SAVE keeps your rhythms as a pattern set.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <span>Contenu ST-305 is an independent instrument, free under the GNU AGPLv3. Stix, Sound Master, Boss and Roland are trademarks of their owners; Contenu is not affiliated with or endorsed by them.</span>
+  <span><a href="https://github.com/rvanraamsdonk/vst3-contenu-st305">GitHub</a> · <a href="StixMaster-Manual.pdf">Manual</a> · <a href="https://github.com/rvanraamsdonk/vst3-contenu-st305/blob/main/docs/technical.md">Technical document</a></span>
+</div></footer>
+
+<div id="lb"><img alt=""></div>
+<script>
+const lb=document.getElementById('lb'),li=lb.querySelector('img');
+document.querySelectorAll('.shot,.frame').forEach(i=>i.addEventListener('click',()=>{li.src=i.currentSrc.replace('-800.','-1600.');li.alt=i.alt;lb.classList.add('on')}));
+lb.addEventListener('click',()=>lb.classList.remove('on'));
+addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('on')});
+</script>
+</body>
+</html>

@@ -2,27 +2,27 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>StixMaster Owner's Manual</title>
+<title>Contenu ST-305 Owner's Manual</title>
 <link rel="stylesheet" href="manual.css">
 </head>
 <body>
 
 <section class="cover">
   <div class="cover-top">
-    <div class="brandline"><span class="dot"></span>STIXMASTER</div>
+    <div class="brandline"><span class="dot"></span>CONTENU ST-305</div>
     <div class="maker">contenu</div>
   </div>
-  <h1 class="cover-title">STIXMASTER</h1>
-  <p class="cover-sub">Programmable rhythm machine, SM-305<br>VST3 &middot; Standalone</p>
-  <img class="cover-shot" src="shots/default.jpg" alt="The StixMaster panel">
-  <div class="cover-foot"><div>OWNER'S MANUAL</div><div>VERSION 0.2</div></div>
+  <h1 class="cover-title">ST-305</h1>
+  <p class="cover-sub">Programmable rhythm machine<br>VST3 &middot; Standalone</p>
+  <img class="cover-shot" src="shots/default.jpg" alt="The ST-305 panel">
+  <div class="cover-foot"><div>OWNER'S MANUAL</div><div>VERSION 0.3</div></div>
 </section>
 
 <section>
 <h2 class="first">Welcome</h2>
-<p class="lead">StixMaster is an analog drum machine from the early 1980s, rebuilt as a plugin: seven voices, an accent, a step-write sequencer with eight rhythms of two bars, and the panel it came with.</p>
+<p class="lead">The Contenu ST-305 is an analog drum machine from the early 1980s, rebuilt as a plugin: seven voices, an accent, a step-write sequencer with eight rhythms of two bars, and the panel it came with.</p>
 <p>It is modelled on the Sound Master Stix Programma ST-305, a small rhythm box close to the Boss DR-55 of 1979. No schematic of it was ever published. The voices were rebuilt from photos of its circuit board, the DR-55's service notes and recordings of a working unit; the sequencer follows its owner's manual. How that was done is in the technical document that comes with the source.</p>
-<p>StixMaster adds what a plugin needs: it follows your host's tempo, plays from MIDI notes, has six separate outputs, keeps your rhythms in pattern sets, and undoes every pattern edit. Those additions sit in the top bar and behind the cog, so the panel stays the machine's.</p>
+<p>The Contenu ST-305 adds what a plugin needs: it follows your host's tempo, plays from MIDI notes, has six separate outputs, keeps your rhythms in pattern sets, and undoes every pattern edit. Those additions sit in the top bar and behind the cog, so the panel stays the machine's.</p>
 
 <div class="toc">
   <h4>Contents</h4>
@@ -44,9 +44,12 @@
 
 <section id="install">
 <h2>1. Installing</h2>
-<p>On the studio PC StixMaster installs itself: <b>build.cmd</b> in the source folder builds it and copies it to <b>C:\Program Files\Common Files\VST3\StixMaster</b>, with this manual beside it. With automatic builds switched on (<b>build.cmd -Auto</b>), every new version installs within five minutes, as soon as Cubase is closed.</p>
-<p>Elsewhere, copy the <b>StixMaster.vst3</b> folder and <b>StixMaster-Manual.pdf</b> into <b>C:\Program Files\Common Files\VST3\StixMaster</b> and let Cubase rescan its plugins. <b>StixMaster.exe</b> runs without a host; its menu holds the audio and MIDI settings.</p>
-<p>In Cubase, add StixMaster on an instrument track. Press play in Cubase and the rhythm plays along, locked to the bar.</p>
+<p>Download the Windows or macOS zip from the releases page at <b>github.com/rvanraamsdonk/vst3-contenu-st305</b>.</p>
+<p>Windows: copy the <b>StixMaster.vst3</b> folder into <b>C:\Program Files\Common Files\VST3</b> and let Cubase rescan its plugins. <b>StixMaster.exe</b> runs without a host; its menu holds the audio and MIDI settings.</p>
+<p>macOS: copy <b>StixMaster.vst3</b> into <b>~/Library/Audio/Plug-Ins/VST3</b>. The build is not notarized; if macOS refuses it, run <b>xattr -dr com.apple.quarantine</b> on the copied file.</p>
+<p>The plugin's file is called <b>StixMaster.vst3</b> on both systems. This manual is built into the plugin: <b>Owner's manual</b> in its menu opens it.</p>
+<p>To build it yourself, see the README in the source.</p>
+<p>In Cubase, add the ST-305 on an instrument track. Press play in Cubase and the rhythm plays along, locked to the bar.</p>
 </section>
 
 <section id="tour">
@@ -71,8 +74,8 @@
 <h2>3. Playing rhythms</h2>
 <p>Set <b>MODE</b> to PLAY. Choose a rhythm with <b>RHYTHM SELECTION</b>: positions 1 to 6 have 16 steps a bar, 7 and 8 have 12, for 3/4, 6/8 and shuffled rhythms. Each rhythm has two bars, A and B.</p>
 <h4>Starting and stopping</h4>
-<p>With <b>Follow the host</b> on (the default, in the settings), Cubase runs the machine: press play in Cubase and StixMaster plays from the song position, at Cubase's tempo, always on the bar. With Cubase stopped, <span class="key">START</span> and <span class="key">STOP</span> run it from the <b>TEMPO</b> dial, as on the machine. A project never opens already running.</p>
-<p><span class="key">STOP</span> also keeps the rhythm silent while Cubase plays: use it when you only want to play StixMaster from MIDI notes. The readout then says OFF. <span class="key">START</span> brings the rhythm back on Cubase's next step. Which of the two you left it on is saved with the project.</p>
+<p>With <b>Follow the host</b> on (the default, in the settings), Cubase runs the machine: press play in Cubase and the ST-305 plays from the song position, at Cubase's tempo, always on the bar. With Cubase stopped, <span class="key">START</span> and <span class="key">STOP</span> run it from the <b>TEMPO</b> dial, as on the machine. A project never opens already running.</p>
+<p><span class="key">STOP</span> also keeps the rhythm silent while Cubase plays: use it when you only want to play the ST-305 from MIDI notes. The readout then says OFF. <span class="key">START</span> brings the rhythm back on Cubase's next step. Which of the two you left it on is saved with the project.</p>
 <p>In a Cubase cycle the rhythm follows the loop: the bar after the loop end never sounds, and the loop start plays once. Starting playback halfway through a step waits for the next step rather than sounding the missed one late.</p>
 <h4>Variation and fill-in</h4>
 <table>
@@ -88,7 +91,7 @@
 
 <section id="write">
 <h2>4. Writing rhythms</h2>
-<p>StixMaster is written the way the machine was: one track at a time, one step per key press.</p>
+<p>The ST-305 is written the way the machine was: one track at a time, one step per key press.</p>
 <ol>
   <li>Choose the rhythm with RHYTHM SELECTION and the bar with VARIATION: A, B, or AB to write both bars in one run.</li>
   <li>Set <b>MODE</b> to <span class="w">WRITE</span>. The DOWN BEAT LED lights: you are on step 1.</li>
@@ -109,7 +112,7 @@
 
 <section id="sets">
 <h2>6. Pattern sets and undo</h2>
-<p>A <b>pattern set</b> is all eight rhythms with both bars. The rhythms in StixMaster are saved with your Cubase project; pattern sets let you keep them for other projects.</p>
+<p>A <b>pattern set</b> is all eight rhythms with both bars. The rhythms in the ST-305 are saved with your Cubase project; pattern sets let you keep them for other projects.</p>
 <ul>
   <li><span class="key">SAVE</span> stores the current rhythms under a name. Once you change a rhythm, a small orange dot after the set's name shows that the rhythms differ from the set as loaded or saved; it goes when you save, or undo back to the set.</li>
   <li>The arrows step through the sets; the name opens the list, where you can also delete a set or open its folder (<b>%APPDATA%\StixMaster\Patterns</b>).</li>
@@ -131,7 +134,7 @@
 </table>
 <p>The seven <b>sliders</b> set each voice's level in the mix, and ACC the accent: at 0 accented steps sound like the rest, at 10 they are about 6 dB louder. <b>TONE</b> darkens the whole mix towards SOFT. <b>VOL./POWER</b> sets the output; the output stage rounds off gently near the top rather than clipping.</p>
 <h4>Separate outputs</h4>
-<p>StixMaster has six mono outputs besides the stereo mix: BD, LT, HT, SD, HH and CY. Activate one in Cubase (the instrument's outputs list) and that voice leaves the mix and comes out on its own, before its slider, just as a plug in the machine's separate output jack does.</p>
+<p>The ST-305 has six mono outputs besides the stereo mix: BD, LT, HT, SD, HH and CY. Activate one in Cubase (the instrument's outputs list) and that voice leaves the mix and comes out on its own, before its slider, just as a plug in the machine's separate output jack does.</p>
 </section>
 
 <section id="midi">
@@ -234,8 +237,8 @@ BD  x..x|.x.x|x..x|.x.x  ..x.|.x..|x...|..x.</pre>
 <h4>Not included from the machine</h4>
 <p>The trigger and foot-switch jacks: the host's transport and MIDI take their place.</p>
 <h4>About this reconstruction</h4>
-<p>The circuit notes, the KiCad schematic, every measurement and the sources they came from are in the source folder: <b>docs/technical.md</b>, <b>hardware/kicad</b> and <b>docs/reference</b>. Values that could be read from the sources are used as they are; the rest are fitted to recordings of a working unit, and the technical document marks which is which.</p>
-<p class="small">Stix, Sound Master, Boss and Roland are trademarks of their owners. StixMaster is not affiliated with or endorsed by them.</p>
+<p>The circuit notes, the KiCad schematic, every measurement and the sources they came from are in the source folder: <b>docs/technical.md</b>, <b>hardware/kicad</b> and <b>docs/reference</b> (manuals and service notes). Values that could be read from the sources are used as they are; the rest are fitted to recordings of a working unit, and the technical document marks which is which.</p>
+<p class="small">Stix, Sound Master, Boss and Roland are trademarks of their owners. The Contenu ST-305 is not affiliated with or endorsed by them.</p>
 </section>
 
 </body>

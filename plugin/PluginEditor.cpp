@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "ManualData.h"
 #include "Commit.h"     // STIXMASTER_COMMIT, written at every build (cmake/commit.cmake)
 #include "ui/PanelParts.h"
 #include "ui/SettingsSheet.h"
@@ -128,7 +129,7 @@ void PanelLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int wi
 // ---------------------------------------------------------------------------------------------------------------
 contenu::brand::Product stixMasterProduct()
 {
-    return { "StixMaster", "A drum machine after an early-1980s programmable rhythm box",
+    return { "ST-305", "A drum machine after an early-1980s programmable rhythm box",
              juce::String ("Version ") + JucePlugin_VersionString + "  (" + STIXMASTER_COMMIT + ")", cn::dots::stixMaster };
 }
 
@@ -374,7 +375,7 @@ private:
         {
             juce::Component::SafePointer<Panel> safe (this);
             juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon, "Delete pattern set",
-                                                "Delete the pattern set \"" + current + "\"? The rhythms now in StixMaster stay as they are.",
+                                                "Delete the pattern set \"" + current + "\"? The rhythms now loaded stay as they are.",
                                                 "Delete", "Cancel", this,
                                                 juce::ModalCallbackFunction::create ([safe, current] (int ok)
             {
@@ -546,9 +547,7 @@ private:
             p.applyTransform (p.getTransformToScaleToFit (r, false));
             g.fillPath (p); g.strokePath (p, juce::PathStrokeType (weight));
         };
-        line ("STIX", { 68.0f, 83.0f, 82.0f, 30.0f }, 2.2f);
-        line ("MASTER", { 68.0f, 120.0f, 82.0f, 11.5f }, 1.0f);
-        line ("SM-305", { 68.0f, 138.0f, 82.0f, 14.0f }, 1.2f);
+        line ("ST-305", { 68.0f, 108.0f, 82.0f, 18.0f }, 1.2f);   // the type number only
         g.restoreState();
 
         // ---- slide pots: names and scales ----
@@ -582,12 +581,6 @@ private:
 
         // ---- front section ----
         g.setColour (legend);
-        {   // the maker's name sits here on the original
-            juce::GlyphArrangement ga;
-            ga.addFittedText (uiFont (27.0f, Face::display, -0.01f), "Stix Master", 366.0f, 245.0f, 182.0f, 30.0f, juce::Justification::centred, 1, 0.7f);
-            juce::Path p; ga.createPath (p);
-            g.fillPath (p); g.strokePath (p, juce::PathStrokeType (1.7f));
-        }
 
         // rhythm selection: numbered fields wired to the switch positions
         const float boxY[6] = { 287.3f, 312.7f, 337.7f, 363.0f, 388.0f, 412.3f };
@@ -803,10 +796,10 @@ bool StixMasterEditor::sizeFits (int percent) const
 
 static void showLicences (juce::Component* centreAround)
 {
-    const auto text = juce::String ("StixMaster uses the following third-party components.\n\n"
+    const auto text = juce::String ("The Contenu ST-305 uses the following third-party components.\n\n"
                                     "JUCE (audio plugin framework)\n"
                                     "VST is a registered trademark of Steinberg Media Technologies GmbH.\n\n"
-                                    "Stix, Sound Master, Boss and Roland are trademarks of their owners. StixMaster is not affiliated with or endorsed by them.\n\n"
+                                    "Stix, Sound Master, Boss and Roland are trademarks of their owners. The Contenu ST-305 is not affiliated with or endorsed by them.\n\n"
                                     "------------------------------------------------------------\n")
                       + contenu::brand::fontLicences();
     auto* view = new juce::TextEditor();
@@ -829,7 +822,8 @@ static void showLicences (juce::Component* centreAround)
     options.launchAsync();
 }
 
-// The manual sits beside the plugin (Common Files\VST3\StixMaster) or, in a build tree, in docs.
+// The owner's manual: beside the plugin (build.cmd, build.sh), in a build tree's docs, or else the copy built into the
+// plugin, written out to the data folder.
 static juce::File findManual()
 {
     const juce::String name ("StixMaster-Manual.pdf");
@@ -839,9 +833,16 @@ static juce::File findManual()
         for (const auto& candidate : { folder.getChildFile (name), folder.getChildFile ("docs").getChildFile (name) })
             if (candidate.existsAsFile())
                 return candidate;
+        if (folder.isRoot()) break;
         folder = folder.getParentDirectory();
     }
-    return {};
+    const auto file = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("StixMaster").getChildFile (name);
+    if (file.getSize() != (juce::int64) ManualData::StixMasterManual_pdfSize)
+    {
+        file.getParentDirectory().createDirectory();
+        file.replaceWithData (ManualData::StixMasterManual_pdf, (size_t) ManualData::StixMasterManual_pdfSize);
+    }
+    return file;
 }
 
 void StixMasterEditor::showMenu (juce::Component& target)
@@ -861,9 +862,9 @@ void StixMasterEditor::showMenu (juce::Component& target)
         if (const auto manual = findManual(); manual.existsAsFile()) manual.startAsProcess();
         else if (safe != nullptr)
             juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::InfoIcon, "Owner's manual",
-                                                    "The owner's manual is not installed. build.cmd puts it next to the plugin.", "OK", safe.getComponent());
+                                                    "The owner's manual could not be opened.", "OK", safe.getComponent());
     });
-    menu.addItem ("About StixMaster", [safe]
+    menu.addItem ("About ST-305", [safe]
     {
         if (safe != nullptr) contenu::brand::showAbout (stixMasterProduct(), safe.getComponent(), [safe] { showLicences (safe.getComponent()); });
     });

@@ -1,9 +1,14 @@
-StixMaster - install
+Contenu ST-305 - install
 
 Windows
-  Copy the StixMaster.vst3 folder and StixMaster-Manual.pdf to  C:\Program Files\Common Files\VST3\StixMaster\
+  Copy the StixMaster.vst3 folder to  C:\Program Files\Common Files\VST3\
   Restart Cubase (or rescan plugins). StixMaster.exe runs without a host.
 
-Pattern sets are kept in  %APPDATA%\StixMaster\Patterns\
+macOS
+  Copy StixMaster.vst3 to  ~/Library/Audio/Plug-Ins/VST3/
+  The build is not notarized: if macOS refuses it, run
+    xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/StixMaster.vst3
 
-build.cmd does all of this.
+The owner's manual is built into the plugin: Owner's manual in its menu opens it.
+Pattern sets are kept in  %APPDATA%\StixMaster\Patterns\  (Windows) or
+~/Library/StixMaster/Patterns/  (macOS).

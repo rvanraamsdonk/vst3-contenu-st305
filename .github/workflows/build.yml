@@ -1,0 +1,80 @@
+# Builds only when started by hand or on a version tag; never on push or pull request.
+# A version tag (v1.2.3), or a run started by hand with a tag filled in, also publishes the builds as a release.
+name: build
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Publish as a release with this tag (for example v0.3.0); empty builds only'
+        required: false
+        default: ''
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: juce-8.0.8-${{ matrix.os }}
+      - name: Configure
+        shell: bash
+        run: |
+          args=(-B build -DCMAKE_BUILD_TYPE=Release)
+          if [ "$RUNNER_OS" = "macOS" ]; then args+=("-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0); fi
+          cmake "${args[@]}"
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Package
+        shell: bash
+        run: |
+          art="build/StixMaster_artefacts/Release"
+          [ -d "$art" ] || art="build/StixMaster_artefacts"
+          name="Contenu-ST-305-${{ inputs.tag || github.ref_name }}"
+          mkdir -p dist/pkg
+          cp LICENSE dist/pkg/LICENSE.txt
+          cp INSTALL.txt docs/StixMaster-Manual.pdf dist/pkg/
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            cp -R "$art/VST3/StixMaster.vst3" "$art/Standalone/StixMaster.app" dist/pkg/
+            codesign --force --deep --sign - "dist/pkg/StixMaster.vst3" "dist/pkg/StixMaster.app"
+            (cd dist/pkg && ditto -c -k --sequesterRsrc . "../$name-macOS.zip")
+          else
+            cp -R "$art/VST3/StixMaster.vst3" dist/pkg/
+            cp "$art/Standalone/StixMaster.exe" dist/pkg/
+            (cd dist/pkg && 7z a -tzip "../$name-Windows.zip" . > /dev/null)
+          fi
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ST-305-${{ matrix.os }}
+          path: dist/*.zip
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          name: Contenu ST-305 ${{ inputs.tag || github.ref_name }}
+          files: dist/*.zip
+          body: |
+            Contenu ST-305 ${{ inputs.tag || github.ref_name }} for Windows (VST3, standalone) and macOS (VST3, standalone; Apple silicon and Intel).
+
+            Windows: copy the `StixMaster.vst3` folder to `C:\Program Files\Common Files\VST3`.
+            macOS: copy `StixMaster.vst3` to `~/Library/Audio/Plug-Ins/VST3`. The build is not notarized; if macOS refuses it, run `xattr -dr com.apple.quarantine` on the copied file.
+            The owner's manual is built into the plugin (menu, Owner's manual) and included as a PDF.

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(StixMaster VERSION 0.2.2 LANGUAGES C CXX)
+project(StixMaster VERSION 0.3.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -64,6 +64,10 @@ juce_add_binary_data(StixMasterFonts HEADER_NAME FontData.h NAMESPACE FontData S
     third_party/fonts/JetBrainsMono-OFL.txt)
 set_target_properties(StixMasterFonts PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
 
+# The Contenu owner's manual, built into the plugin (the menu's "Owner's manual" writes it out when no copy is beside it).
+juce_add_binary_data(StixMasterManual HEADER_NAME ManualData.h NAMESPACE ManualData SOURCES docs/StixMaster-Manual.pdf)
+set_target_properties(StixMasterManual PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
+
 target_sources(StixMaster PRIVATE
     plugin/PluginProcessor.cpp
     plugin/PluginEditor.cpp
@@ -83,6 +87,7 @@ target_compile_definitions(StixMaster PUBLIC
 target_link_libraries(StixMaster
     PRIVATE
         StixMasterFonts
+        StixMasterManual
         juce::juce_audio_utils
     PUBLIC
         juce::juce_recommended_config_flags
@@ -105,9 +110,9 @@ if(STIXMASTER_BUILD_SNAPSHOT)
         JucePlugin_Name="StixMaster" JucePlugin_Desc="StixMaster" JucePlugin_Manufacturer="Contenu"
         JucePlugin_ManufacturerCode=0x436e746e JucePlugin_PluginCode=0x536d3335
         JucePlugin_IsSynth=1 JucePlugin_WantsMidiInput=1 JucePlugin_ProducesMidiOutput=0 JucePlugin_IsMidiEffect=0
-        JucePlugin_VersionCode=0x202 JucePlugin_VersionString="${PROJECT_VERSION}"
+        JucePlugin_VersionCode=0x300 JucePlugin_VersionString="${PROJECT_VERSION}"
         JucePlugin_Build_Standalone=1)
-    target_link_libraries(ui_snapshot PRIVATE StixMasterFonts juce::juce_audio_utils juce::juce_recommended_config_flags)
+    target_link_libraries(ui_snapshot PRIVATE StixMasterFonts StixMasterManual juce::juce_audio_utils juce::juce_recommended_config_flags)
 endif()
 
 # ---- Plugin tests (ctest) ----
@@ -126,7 +131,7 @@ target_compile_definitions(plugin_tests PRIVATE
     JucePlugin_Name="StixMaster" JucePlugin_Desc="StixMaster" JucePlugin_Manufacturer="Contenu"
     JucePlugin_ManufacturerCode=0x436e746e JucePlugin_PluginCode=0x536d3335
     JucePlugin_IsSynth=1 JucePlugin_WantsMidiInput=1 JucePlugin_ProducesMidiOutput=0 JucePlugin_IsMidiEffect=0
-    JucePlugin_VersionCode=0x202 JucePlugin_VersionString="${PROJECT_VERSION}"
+    JucePlugin_VersionCode=0x300 JucePlugin_VersionString="${PROJECT_VERSION}"
     JucePlugin_Build_Standalone=1)
-target_link_libraries(plugin_tests PRIVATE StixMasterFonts juce::juce_audio_utils juce::juce_recommended_config_flags)
+target_link_libraries(plugin_tests PRIVATE StixMasterFonts StixMasterManual juce::juce_audio_utils juce::juce_recommended_config_flags)
 add_test(NAME plugin_tests COMMAND plugin_tests)
